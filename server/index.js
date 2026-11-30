@@ -132,6 +132,32 @@ const setSetting = (key, value) =>
   db.prepare("INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(key, JSON.stringify(value));
 const settings = () => ({ showLocked: getSetting("showLocked", false) });
 
+// ---------- Branding (public: shown on the login page) ----------
+const DEFAULT_BRANDING = { ministryName: "", logo: null, coatOfArms: null, updatedAt: 0 };
+const branding = () => ({ ...DEFAULT_BRANDING, ...getSetting("branding", {}) });
+const BRAND_SLOTS = { logo: "logo", "coat-of-arms": "coatOfArms" };
+
+app.get("/api/branding", (req, res) => {
+  const b = branding();
+  res.set("Cache-Control", "no-cache");
+  res.json({ ministryName: b.ministryName, logo: !!b.logo, coatOfArms: !!b.coatOfArms, v: b.updatedAt });
+});
+
+app.get("/brand/:slot", (req, res) => {
+  const key = BRAND_SLOTS[req.params.slot];
+  const ref = key && branding()[key];
+  const m = ref && /^upload:(\d+)$/.exec(ref);
+  const row = m && q.icon.get(Number(m[1]));
+  if (!row) return res.status(404).end();
+  res.set({
+    "Content-Type": row.mime,
+    "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; sandbox",
+    "Content-Disposition": "inline",
+    "Cache-Control": "public, max-age=300",
+  });
+  res.send(row.data);
+});
+
 app.get("/api/links", requireUser, (req, res) => {
   const mine = new Set(req.user.groups);
   const showLocked = settings().showLocked;
@@ -170,7 +196,26 @@ admin.get("/data", (req, res) => {
     builtinIcons,
     adminGroup: config.adminGroup,
     settings: settings(),
+    branding: branding(),
   });
+});
+
+admin.put("/branding", express.json({ limit: "4kb" }), (req, res) => {
+  const body = req.body ?? {};
+  const upload = (v, field) => {
+    if (v == null || v === "") return null;
+    const m = typeof v === "string" && /^upload:(\d+)$/.exec(v);
+    if (!m || !q.iconExists.get(Number(m[1]))) throw new HttpError(400, `${field}: image not found`);
+    return v;
+  };
+  const next = {
+    ministryName: str(body.ministryName, "Ministry name", { max: 120 }),
+    logo: upload(body.logo, "Ministry logo"),
+    coatOfArms: upload(body.coatOfArms, "Coat of arms"),
+    updatedAt: Date.now(),
+  };
+  setSetting("branding", next);
+  res.json(next);
 });
 
 admin.put("/settings", express.json({ limit: "4kb" }), (req, res) => {
@@ -269,7 +314,7 @@ admin.delete("/categories/:id", (req, res) => {
   res.status(204).end();
 });
 
-admin.post("/icons", express.raw({ type: () => true, limit: "512kb" }), (req, res) => {
+admin.post("/icons", express.raw({ type: () => true, limit: "1mb" }), (req, res) => {
   const mime = sniffImage(req.body);
   if (mime === "unsafe-svg") throw new HttpError(400, "SVG contains scripts or event handlers — not allowed");
   if (!mime) throw new HttpError(400, "Upload a PNG, JPEG, WebP, ICO or SVG image");
@@ -282,6 +327,8 @@ admin.delete("/icons/:id", (req, res) => {
   const id = int(req.params.id, "id", { min: 1 });
   const n = db.prepare("SELECT COUNT(*) AS n FROM links WHERE icon = ?").get(`upload:${id}`).n;
   if (n) throw new HttpError(409, `Icon is used by ${n} link${n === 1 ? "" : "s"}`);
+  const b = branding();
+  if (b.logo === `upload:${id}` || b.coatOfArms === `upload:${id}`) throw new HttpError(409, "Image is used in Branding — replace it there first");
   const info = db.prepare("DELETE FROM icons WHERE id = ?").run(id);
   if (!info.changes) throw new HttpError(404, "Icon not found");
   res.status(204).end();
@@ -295,7 +342,7 @@ app.use((req, res) => res.status(404).json({ error: "Not found" }));
 app.use((err, req, res, next) => {
   const status = err.status || err.statusCode || 500;
   if (status >= 500) console.error(err);
-  const message = status >= 500 ? "Server error" : err.type === "entity.too.large" ? "Upload too large (max 512 KB)" : err.message;
+  const message = status >= 500 ? "Server error" : err.type === "entity.too.large" ? "Upload too large (max 1 MB)" : err.message;
   res.status(status).json({ error: message });
 });
 

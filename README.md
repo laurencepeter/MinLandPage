@@ -5,7 +5,21 @@ Self-hosted link dashboard with **Authentik SSO**, **group-based visibility**, a
 - Sign in once with Authentik; each user sees only the services their groups allow (optionally the rest greyed out, without URLs).
 - Admin panel (`/admin`, Authentik admin group only): add/edit/delete links, choose or create categories inline, pick a built-in icon or upload your own.
 - Light / dark / system theme toggle, plus a **Display & accessibility** panel: text size, high contrast, readable font (Atkinson Hyperlegible), underlined links, large focus outline, reduced motion. Full keyboard navigation, skip link, screen-reader labels.
-- Node 22 + Express 5 + SQLite. One container, one `/data` volume. No external CDNs.
+- **Branding:** Ministry name, Ministry logo and coat of arms uploaded from the admin panel, shown on the sign-in page and top bar.
+
+## Stack
+
+| Layer | Choice | Why |
+|---|---|---|
+| Runtime | **Node.js 22 LTS** | Long-term support, one language front to back |
+| Web server | **Express 5** | Minimal, well-audited, native async error handling |
+| Auth | **openid-client 6** (certified OIDC library) → **Authentik** | Authorization code + PKCE; no passwords stored in the hub |
+| Database | **SQLite** via **better-sqlite3** | Single file in `/data`; no DB server to run or secure |
+| Frontend | **Vanilla HTML/CSS/JS** (no framework, no build step) | Tiny attack surface, works with a strict CSP, fast |
+| Font | Atkinson Hyperlegible (self-hosted) | Designed for low-vision readers |
+| Container | Docker (`node:22-bookworm-slim`, non-root) | Deployed via **Coolify**, fronted by **Nginx Proxy Manager** |
+
+Only 3 runtime dependencies (`express`, `openid-client`, `better-sqlite3`).
 
 ```
 Internet ──► Nginx Proxy Manager (TLS) ──► Systems Hub :3000 ──► /data (SQLite)
@@ -15,16 +29,7 @@ Internet ──► Nginx Proxy Manager (TLS) ──► Systems Hub :3000 ──�
 
 ## 1. Authentik
 
-1. **Applications → Providers → Create → OAuth2/OpenID Provider**
-   - Client type: **Confidential**
-   - Redirect URIs: `https://hub.example.com/auth/callback` (strict)
-   - Signing key: select your certificate (RS256)
-   - Scopes: keep the defaults `openid`, `email`, `profile` (the `profile` mapping includes the `groups` claim)
-2. **Applications → Create**: name `Systems Hub`, slug `systems-hub`, provider = the one above, launch URL `https://hub.example.com`.
-3. Copy the **Client ID**, **Client Secret**. Issuer is `https://auth.example.com/application/o/systems-hub/`.
-4. Optional: bind a policy/group to the application to control who may sign in at all.
-
-Groups are read at sign-in. Group changes apply on the user's next login (sessions last 8 h by default).
+Full step-by-step guide: **[docs/AUTHENTIK.md](docs/AUTHENTIK.md)** — groups, provider/application, Coolify variables, Nginx Proxy Manager, troubleshooting, and SSO for the other services.
 
 ## 2. Deploy on Coolify
 
@@ -42,6 +47,7 @@ New Resource → Git repository → branch `main`:
 ## 3. Use it
 
 Sign in as a member of `ADMIN_GROUP`, open **Admin**:
+- **Branding**: Ministry name, coat of arms (top of sign-in page) and Ministry logo (top bar + sign-in page). PNG, JPEG, WebP or SVG, max 1 MB.
 - **Visible to groups**: comma-separated Authentik group names. Empty = everyone who can sign in. Admins see everything.
 - **Dashboard settings → Show locked services greyed out**: off = hidden; on = name + icon only, never the URL.
 - First run seeds the original 12 services with placeholder `*.example.lan` URLs — edit them.
@@ -57,7 +63,7 @@ Sign in as a member of `ADMIN_GROUP`, open **Admin**:
 - CSRF: all state-changing requests must carry our own `Origin`.
 - Strict CSP (`default-src 'none'`, no inline script/style), `frame-ancestors 'none'`, HSTS, `nosniff`, `no-referrer`.
 - Admin API checks the admin group server-side on every request.
-- Uploads: type detected from file bytes (PNG/JPEG/WebP/ICO/SVG), 512 KB max, SVGs with scripts/handlers refused, served with a `sandbox` CSP.
+- Uploads: type detected from file bytes (PNG/JPEG/WebP/ICO/SVG), 1 MB max, SVGs with scripts/handlers refused, served with a `sandbox` CSP.
 - Input validation on every field; only `http(s)` URLs without embedded credentials.
 - Container runs as non-root; `OIDC_ALLOW_INSECURE` is refused when `NODE_ENV=production`.
 - Back up the `/data` volume.
@@ -73,4 +79,4 @@ Add `http://localhost:3000/auth/callback` as a redirect URI in a dev Authentik p
 
 ## Icons
 
-Built-in icons live in `public/assets/icons/` (Authentik, Nextcloud, NGINX, Moodle from [Simple Icons](https://simpleicons.org), CC0; trademarks belong to their owners; the rest are custom). Atkinson Hyperlegible font © Braille Institute, SIL OFL 1.1 (`public/fonts/`).
+Systems Hub logo: `public/assets/logo.svg` (also the favicon). Built-in icons live in `public/assets/icons/` (Authentik, Nextcloud, NGINX, Moodle from [Simple Icons](https://simpleicons.org), CC0; trademarks belong to their owners; the rest are custom). Atkinson Hyperlegible font © Braille Institute, SIL OFL 1.1 (`public/fonts/`).

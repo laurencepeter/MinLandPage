@@ -12,9 +12,11 @@
   let state = { links: [], categories: [], icons: [], builtinIcons: [], settings: {} };
   let editingId = null;
   let selectedIcon = "";
+  let brandDraft = null;
+  const brandForm = document.getElementById("brand-form");
 
-  const me = await api("/api/me");
-  document.getElementById("bar").replaceWith(topBar(me, "admin"));
+  const [me, brand] = await Promise.all([api("/api/me"), Hub.loadBranding()]);
+  document.getElementById("bar").replaceWith(topBar(me, "admin", brand));
   await reload();
 
   async function reload() {
@@ -25,6 +27,7 @@
     renderCategories();
     renderUploads();
     renderSettings();
+    renderBranding();
   }
 
   // ---------- Form ----------
@@ -64,7 +67,7 @@
     const file = fileInput.files[0];
     fileInput.value = "";
     if (!file) return;
-    if (file.size > 512 * 1024) return toast("Icon too large (max 512 KB)", "error");
+    if (file.size > 1024 * 1024) return toast("Image too large (max 1 MB)", "error");
     try {
       const icon = await api(`/api/admin/icons?name=${encodeURIComponent(file.name)}`, { method: "POST", body: file, headers: { "Content-Type": "application/octet-stream" } });
       state.icons.unshift(icon);
@@ -237,6 +240,62 @@
           },
         }))));
   }
+
+  // ---------- Branding ----------
+
+  function renderBranding() {
+    brandDraft ??= { ...state.branding };
+    brandForm.ministryName.value = brandDraft.ministryName || "";
+    for (const slot of ["logo", "coatOfArms"]) {
+      const box = brandForm.querySelector(`[data-slot="${slot}"]`);
+      const preview = box.querySelector(".brand-preview");
+      const ref = brandDraft[slot];
+      const m = ref && /^upload:(\d+)$/.exec(ref);
+      preview.replaceChildren(m
+        ? el("img", { src: `/icons/${m[1]}`, alt: slot === "logo" ? "Ministry logo preview" : "Coat of arms preview" })
+        : el("span", { class: "muted", text: "None" }));
+      box.querySelector(".brand-remove").hidden = !ref;
+    }
+  }
+
+  brandForm.ministryName.addEventListener("input", (e) => { brandDraft.ministryName = e.target.value; });
+
+  brandForm.addEventListener("click", (e) => {
+    const box = e.target.closest("[data-slot]");
+    if (!box) return;
+    const slot = box.dataset.slot;
+    if (e.target.closest(".brand-upload")) box.querySelector("input[type=file]").click();
+    if (e.target.closest(".brand-remove")) { brandDraft[slot] = null; renderBranding(); }
+  });
+
+  brandForm.addEventListener("change", async (e) => {
+    if (e.target.type !== "file") return;
+    const slot = e.target.closest("[data-slot]").dataset.slot;
+    const file = e.target.files[0];
+    e.target.value = "";
+    if (!file) return;
+    if (file.size > 1024 * 1024) return toast("Image too large (max 1 MB)", "error");
+    try {
+      const icon = await api(`/api/admin/icons?name=${encodeURIComponent(file.name)}`, { method: "POST", body: file, headers: { "Content-Type": "application/octet-stream" } });
+      state.icons.unshift(icon);
+      brandDraft[slot] = `upload:${icon.id}`;
+      renderBranding();
+      renderPicker();
+      renderUploads();
+      toast("Image uploaded — click Save branding to apply");
+    } catch (err) { toast(err.message, "error"); }
+  });
+
+  brandForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    try {
+      brandDraft.ministryName = brandForm.ministryName.value;
+      state.branding = await api("/api/admin/branding", { method: "PUT", json: brandDraft });
+      brandDraft = { ...state.branding };
+      toast("Branding saved");
+      setTimeout(() => location.reload(), 600);
+    } catch (err) { toast(err.message, "error"); }
+  });
 
   // ---------- Settings ----------
   function renderSettings() {

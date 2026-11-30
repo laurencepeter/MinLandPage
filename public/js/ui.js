@@ -170,12 +170,34 @@ window.Hub = (() => {
     }
   }
 
+  // Branding (public endpoint, also used on the login page).
+  async function loadBranding() {
+    try {
+      const b = await (await fetch("/api/branding", { credentials: "same-origin" })).json();
+      return {
+        ministryName: b.ministryName || "",
+        logo: b.logo ? `/brand/logo?v=${b.v}` : null,
+        coatOfArms: b.coatOfArms ? `/brand/coat-of-arms?v=${b.v}` : null,
+      };
+    } catch {
+      return { ministryName: "", logo: null, coatOfArms: null };
+    }
+  }
+
   // Top bar shared by dashboard and admin.
-  function topBar(me, current) {
+  function topBar(me, current, brand = {}) {
+    if (brand.ministryName) document.title = `${document.title} · ${brand.ministryName}`;
     const initials = (me.name || "?").split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
+    const org = brand.logo || brand.ministryName
+      ? el("span", { class: "org" },
+          brand.logo ? el("img", { class: "org-logo", src: brand.logo, alt: brand.ministryName ? `${brand.ministryName} logo` : "Ministry logo" }) : null,
+          brand.ministryName ? el("span", { class: "org-name", text: brand.ministryName }) : null)
+      : null;
     return el("header", { class: "bar" },
-      el("a", { class: "brand", href: "/" }, el("span", { class: "brand-mark", text: "◆" }), "Systems Hub"),
-      el("nav", {},
+      el("a", { class: "brand", href: "/", "aria-label": "Systems Hub home" },
+        el("img", { class: "brand-logo", src: "/assets/logo.svg", alt: "", width: 30, height: 30 }), "Systems Hub"),
+      org,
+      el("nav", { "aria-label": "Main" },
         el("a", { href: "/", "aria-current": current === "home" ? "page" : null, text: "Dashboard" }),
         me.isAdmin ? el("a", { href: "/admin", "aria-current": current === "admin" ? "page" : null, text: "Admin" }) : null),
       el("span", { class: "spacer" }),
@@ -201,5 +223,5 @@ window.Hub = (() => {
     return /^[a-z0-9-]+\.svg$/.test(icon) ? `/assets/icons/${icon}` : null;
   }
 
-  return { el, svg, ICONS, api, toast, themeButton, a11yButton, topBar, iconTile, iconSrc };
+  return { el, svg, ICONS, api, toast, themeButton, a11yButton, topBar, loadBranding, iconTile, iconSrc };
 })();

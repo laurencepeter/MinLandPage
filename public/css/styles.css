@@ -58,7 +58,10 @@ a { color: var(--accent); }
   padding: 18px 0; margin-bottom: 18px; border-bottom: 1px solid var(--border);
 }
 .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.15rem; letter-spacing: -.01em; color: var(--text); text-decoration: none; }
-.brand-mark { width: 28px; height: 28px; border-radius: 8px; background: var(--accent); display: grid; place-items: center; color: var(--accent-text); font-size: .9rem; }
+.brand-logo { width: 30px; height: 30px; display: block; }
+.org { display: flex; align-items: center; gap: 8px; padding-left: 12px; margin-left: 2px; border-left: 1px solid var(--border); min-width: 0; }
+.org-logo { height: 30px; width: auto; max-width: 120px; object-fit: contain; display: block; }
+.org-name { font-size: .85rem; color: var(--muted); font-weight: 500; max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bar nav { display: flex; gap: 4px; margin-left: 8px; }
 .bar nav a { padding: 6px 10px; border-radius: 8px; color: var(--muted); text-decoration: none; font-weight: 500; }
 .bar nav a[aria-current="page"], .bar nav a:hover { color: var(--text); background: var(--surface-2); }
@@ -128,7 +131,11 @@ a { color: var(--accent); }
   width: 100%; max-width: 380px; padding: 32px 28px; text-align: center;
   background: var(--surface); border: 1px solid var(--border); border-radius: 20px; box-shadow: var(--shadow);
 }
-.login-card .brand-mark { width: 48px; height: 48px; border-radius: 14px; font-size: 1.4rem; margin: 0 auto 16px; }
+.login-org { margin: -4px 0 20px; padding-bottom: 18px; border-bottom: 1px solid var(--border); }
+.coat { display: block; height: 88px; width: auto; max-width: 160px; object-fit: contain; margin: 0 auto 10px; }
+.login-card .ministry { margin: 0; color: var(--text); font-weight: 600; font-size: .8rem; text-transform: uppercase; letter-spacing: .1em; }
+.login-logo { display: block; width: 52px; height: 52px; margin: 0 auto 14px; }
+.login-org-logo { display: block; max-height: 40px; max-width: 160px; width: auto; object-fit: contain; margin: 18px auto 0; }
 .login-card h1 { margin: 0 0 6px; font-size: 1.4rem; }
 .login-card p { margin: 0 0 24px; color: var(--muted); }
 .login-card .btn { width: 100%; padding: 12px; }
@@ -174,6 +181,15 @@ a { color: var(--accent); }
 .uploads { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
 .upload-item { display: flex; align-items: center; gap: 8px; padding: 6px; border: 1px solid var(--border); border-radius: 10px; min-width: 0; }
 .upload-item span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .85rem; }
+
+/* ---------- Branding panel ---------- */
+.brand-slots { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 520px) { .brand-slots { grid-template-columns: 1fr; } }
+.brand-slot { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--border); border-radius: 12px; }
+.brand-preview { height: 88px; display: grid; place-items: center; border-radius: 10px; background: var(--tile); }
+.brand-preview img { max-height: 72px; max-width: 90%; object-fit: contain; }
+.brand-preview .muted { color: #64748b; font-size: .85rem; }
+.brand-actions { display: flex; gap: 6px; }
 
 /* ---------- Locked (no access) cards ---------- */
 .card.locked { opacity: .6; box-shadow: none; cursor: not-allowed; border-style: dashed; }
@@ -229,6 +245,7 @@ html[data-contrast][data-theme="dark"] { --border: #9ca3af; --muted: #e5e7eb; --
 html[data-contrast] .card, html[data-contrast] .panel, html[data-contrast] .input, html[data-contrast] .btn { border-width: 2px; }
 html[data-contrast] .card.locked { opacity: .8; }
 
+@media (max-width: 720px) { .org-name { display: none; } }
 @media (max-width: 520px) {
   .user-name { display: none; }
   .bar nav { margin-left: 0; }

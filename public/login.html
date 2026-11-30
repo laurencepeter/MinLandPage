@@ -6,13 +6,18 @@
   <meta name="referrer" content="no-referrer">
   <title>Sign in · Systems Hub</title>
   <script src="/js/theme.js"></script>
+  <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/css/styles.css">
 </head>
 <body>
   <main class="login" id="main">
     <div class="theme-corner" id="theme"></div>
     <section class="login-card">
-      <div class="brand-mark" aria-hidden="true">◆</div>
+      <div id="org" class="login-org" hidden>
+        <img id="coat" class="coat" alt="" hidden>
+        <p id="ministry" class="ministry"></p>
+      </div>
+      <img class="login-logo" src="/assets/logo.svg" alt="" width="52" height="52">
       <h1>Systems Hub</h1>
       <p>Sign in once to reach every service you have access to.</p>
       <div id="alert" class="alert" role="alert" hidden></div>
@@ -21,6 +26,7 @@
         Sign in with Authentik
       </a>
       <p class="fine muted">Single sign-on. What you see depends on your Authentik groups.</p>
+      <img id="org-logo" class="login-org-logo" alt="" hidden>
     </section>
   </main>
   <script src="/js/ui.js"></script>

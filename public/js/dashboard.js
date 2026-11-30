@@ -5,8 +5,8 @@
   const search = document.getElementById("search");
   const empty = document.getElementById("empty");
 
-  const [me, data] = await Promise.all([api("/api/me"), api("/api/links")]);
-  document.getElementById("bar").replaceWith(topBar(me, "home"));
+  const [me, data, brand] = await Promise.all([api("/api/me"), api("/api/links"), Hub.loadBranding()]);
+  document.getElementById("bar").replaceWith(topBar(me, "home", brand));
   document.getElementById("greeting").textContent = `Hi, ${me.name.split(" ")[0]}`;
   if (new URLSearchParams(location.search).get("denied") === "admin") {
     toast("You don't have admin access.", "error");
