@@ -36,12 +36,14 @@ No Redis, no separate database server, no external CDNs.
 app/        Flutter app (lib/, web/, android/)
 server/     Node API: auth, sessions, links, uploads, branding; serves the Flutter web build
   static/   Built-in service icons + logo (served at /static)
-docs/       AUTHENTIK.md (step-by-step), HANDOFF.md (copy-paste summary)
+docs/       SETUP-CHECKLIST.md (all variables), AUTHENTIK.md (step-by-step), HANDOFF.md (copy-paste summary)
 Dockerfile  Builds Flutter web + Node API into one image
 .github/    CI: checks, web build, Android APK
 ```
 
 ## Setup
+
+**Start here: [docs/SETUP-CHECKLIST.md](docs/SETUP-CHECKLIST.md)** — every variable and setting, where to get it, and what must match.
 
 1. **Authentik:** follow **[docs/AUTHENTIK.md](docs/AUTHENTIK.md)** (web provider now, Android provider when ready).
 2. **Coolify:** New Resource → this Git repo →

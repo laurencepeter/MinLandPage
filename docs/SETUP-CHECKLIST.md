@@ -1,0 +1,143 @@
+# Setup checklist — every setting and where to get it
+
+Tick each box as you go. Replace `hub.example.gov`, `auth.example.gov` and `gov.ministry.hub` with your real values.
+
+**Order:** 1. Decide names → 2. Authentik → 3. NPM → 4. Coolify → 5. GitHub (Android) → 6. Verify.
+
+---
+
+## 1. Decide these first (you choose them)
+
+| ☐ | Value | Example | Used in |
+|---|---|---|---|
+| ☐ | **Hub domain** | `https://hub.example.gov` | NPM, Authentik redirect URI, Coolify `PUBLIC_URL`, GitHub `HUB_URL` |
+| ☐ | **Android app ID** (lowercase, reverse-domain) | `gov.ministry.hub` | Authentik Android redirect URI, GitHub `HUB_APP_ID` |
+| ☐ | **Admin AD group** | `Hub-Admins` | Authentik bindings, Coolify `ADMIN_GROUP` |
+| ☐ | **Audience AD groups** | `ICT-Staff`, `Finance`, `Teachers` | Authentik bindings, hub links' *Visible to groups* |
+
+> The app ID can't be changed after you publish the app — pick it once.
+
+---
+
+## 2. Authentik (your Authentik developer) — see docs/AUTHENTIK.md
+
+| ☐ | Create / check | Value to enter |
+|---|---|---|
+| ☐ | LDAP Source: **Sync users** + **Sync groups** on | — |
+| ☐ | Web provider + application, slug `systems-hub` | Redirect URI: `https://hub.example.gov/auth/callback` · Confidential · signing key set · scopes `openid email profile` |
+| ☐ | Android provider + application, slug `systems-hub-android` | Redirect URI: `gov.ministry.hub:/oauth2redirect` · Public · **same signing key** · scopes `openid email profile offline_access` |
+| ☐ | Bind allowed AD groups to both applications | Admin + audience groups |
+
+**Copy these out of Authentik** (Applications → Providers → click the provider):
+
+| ☐ | Value | Where exactly | Goes to |
+|---|---|---|---|
+| ☐ | Web **Issuer** | *Systems Hub* provider → **OpenID Configuration Issuer** | Coolify `OIDC_ISSUER` |
+| ☐ | Web **Client ID** | *Systems Hub* provider → **Client ID** | Coolify `OIDC_CLIENT_ID` |
+| ☐ | Web **Client Secret** 🔒 | *Systems Hub* provider → **Edit** → **Client Secret** | Coolify `OIDC_CLIENT_SECRET` |
+| ☐ | Android **Issuer** | *Systems Hub Android* provider → **OpenID Configuration Issuer** | Coolify `MOBILE_OIDC_ISSUER` |
+| ☐ | Android **Client ID** | *Systems Hub Android* provider → **Client ID** | Coolify `MOBILE_OIDC_CLIENT_ID` |
+
+🔒 = secret. Share through a password manager only — never email or chat.
+
+---
+
+## 3. Nginx Proxy Manager
+
+| ☐ | Setting | Value |
+|---|---|---|
+| ☐ | Proxy Host domain | `hub.example.gov` |
+| ☐ | Forward to | `http://<coolify-vm-ip>:3000` |
+| ☐ | SSL | Let's Encrypt · Force SSL · HTTP/2 · HSTS |
+| ☐ | Forward-auth gate | **None** on the hub (it enforces Authentik itself) |
+| ☐ | Firewall on Coolify VM | Port `3000` allowed **only from the NPM IP** |
+
+---
+
+## 4. Coolify
+
+**Resource settings**
+
+| ☐ | Setting | Value |
+|---|---|---|
+| ☐ | Source | This Git repository, branch `main` |
+| ☐ | Build Pack | `Dockerfile` |
+| ☐ | Ports Exposes | `3000` |
+| ☐ | Ports Mappings (only if NPM forwards to the VM IP) | `3000:3000` |
+| ☐ | Persistent Storage | volume mounted at **`/data`** (database + uploads — required) |
+
+**Environment Variables**
+
+| ☐ | Variable | Required | Where to get it | Example |
+|---|---|---|---|---|
+| ☐ | `PUBLIC_URL` | Yes | Your hub domain (step 1) | `https://hub.example.gov` |
+| ☐ | `OIDC_ISSUER` | Yes | Authentik → web provider → Issuer | `https://auth.example.gov/application/o/systems-hub/` |
+| ☐ | `OIDC_CLIENT_ID` | Yes | Authentik → web provider → Client ID | `aB3x…` |
+| ☐ | `OIDC_CLIENT_SECRET` 🔒 | Yes | Authentik → web provider → Edit → Client Secret · tick **Is Secret** in Coolify | `…` |
+| ☐ | `ADMIN_GROUP` | Yes | AD group name, exactly as in Authentik → Directory → Groups | `Hub-Admins` |
+| ☐ | `MOBILE_OIDC_ISSUER` | For Android | Authentik → Android provider → Issuer | `https://auth.example.gov/application/o/systems-hub-android/` |
+| ☐ | `MOBILE_OIDC_CLIENT_ID` | For Android | Authentik → Android provider → Client ID | `xY9k…` |
+| ☐ | `SESSION_TTL_HOURS` | No (default 8) | Your policy | `8` |
+
+Already set inside the image — **don't add**: `NODE_ENV`, `PORT`, `DATA_DIR`, `WEB_DIR`. **Never set** `OIDC_ALLOW_INSECURE` (test-only; refused in production).
+
+---
+
+## 5. GitHub (Android app build)
+
+Repository → **Settings → Secrets and variables → Actions**.
+
+**Variables** tab
+
+| ☐ | Name | Where to get it | Example |
+|---|---|---|---|
+| ☐ | `HUB_URL` | Same as `PUBLIC_URL` | `https://hub.example.gov` |
+| ☐ | `HUB_APP_ID` | Android app ID (step 1) — must match the Authentik Android redirect URI | `gov.ministry.hub` |
+
+**Secrets** tab — release signing (optional for testing, required to distribute)
+
+| ☐ | Name | Where to get it |
+|---|---|---|
+| ☐ | `ANDROID_KEYSTORE_BASE64` 🔒 | Generate the keystore (below), then `base64 -w0 upload.jks` |
+| ☐ | `ANDROID_KEY_ALIAS` | The `-alias` you used (e.g. `upload`) |
+| ☐ | `ANDROID_KEY_PASSWORD` 🔒 | Key password you chose |
+| ☐ | `ANDROID_STORE_PASSWORD` 🔒 | Keystore password you chose |
+
+Generate the keystore once (needs a Java JDK):
+
+```bash
+keytool -genkey -v -keystore upload.jks -keyalg RSA -keysize 2048 -validity 10000 -alias upload
+base64 -w0 upload.jks > upload.jks.b64     # paste contents into ANDROID_KEYSTORE_BASE64
+```
+
+> Back up `upload.jks` and its passwords in your password manager. If lost, installed apps can't be updated with the same identity. Never commit it.
+
+Without signing secrets the APK is signed with debug keys — fine for testing on your own phones.
+
+---
+
+## 6. Values that must match exactly
+
+| What | Must be identical in |
+|---|---|
+| Hub domain | NPM proxy host · Coolify `PUBLIC_URL` · Authentik web redirect URI (`…/auth/callback`) · GitHub `HUB_URL` |
+| Android app ID | GitHub `HUB_APP_ID` · Authentik Android redirect URI (`<app-id>:/oauth2redirect`) |
+| Web provider | Authentik web Issuer/Client ID/Secret · Coolify `OIDC_*` |
+| Android provider | Authentik Android Issuer/Client ID · Coolify `MOBILE_OIDC_*` |
+| Admin group | Authentik/AD group name · Coolify `ADMIN_GROUP` (case-sensitive) |
+| Audience groups | Authentik/AD group names · hub Admin → link *Visible to groups* (case-sensitive) |
+
+---
+
+## 7. Verify
+
+| ☐ | Check | Expected |
+|---|---|---|
+| ☐ | `https://hub.example.gov/healthz` | `ok` |
+| ☐ | Open the hub in a private window | Sign-in screen → **Sign in with Authentik** |
+| ☐ | Sign in as an admin-group member | Dashboard + **Admin** tab |
+| ☐ | Admin → Branding | Ministry name, coat of arms, logo saved |
+| ☐ | Admin → Links | Placeholder `*.example.lan` URLs replaced, groups set |
+| ☐ | Sign in as a non-admin | Only their links, no Admin tab |
+| ☐ | Android: install APK from Actions → sign in | Same links as the web |
+| ☐ | From a LAN machine: `curl http://<coolify-vm-ip>:3000` | Refused / times out (firewall) |

@@ -119,5 +119,5 @@ NETWORK
   - Internal DNS for app hostnames -> NPM (split DNS)
   - NPM admin (port 81) internal only
 
-Full step-by-step guide: docs/AUTHENTIK.md in the repo.
+Full step-by-step guide: docs/AUTHENTIK.md · All variables & where to get them: docs/SETUP-CHECKLIST.md
 ```
