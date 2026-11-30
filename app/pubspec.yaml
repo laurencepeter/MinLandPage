@@ -1,0 +1,35 @@
+name: systems_hub
+description: "Systems Hub — one sign-in (Authentik SSO) to reach every service you have access to."
+publish_to: 'none'
+version: 2.0.0+1
+
+environment:
+  sdk: ^3.13.7
+
+dependencies:
+  flutter:
+    sdk: flutter
+  http: ^1.6.0
+  shared_preferences: ^2.5.6
+  url_launcher: ^6.3.3
+  flutter_secure_storage: ^11.2.0
+  # Pinned exactly: newest releases are under two weeks old.
+  flutter_appauth: 13.0.0
+  flutter_svg: 2.4.0
+  file_picker: 13.3.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/images/
+  fonts:
+    - family: Atkinson
+      fonts:
+        - asset: assets/fonts/AtkinsonHyperlegible-Regular.ttf
+        - asset: assets/fonts/AtkinsonHyperlegible-Bold.ttf
+          weight: 700

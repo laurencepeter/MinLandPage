@@ -28,6 +28,7 @@ export const config = {
   dataDir: path.resolve(env.DATA_DIR || "./data"),
   sessionTtlMs: (Number(env.SESSION_TTL_HOURS) || 8) * 3600_000,
   adminGroup: env.ADMIN_GROUP?.trim() || "authentik Admins",
+  webDir: path.resolve(env.WEB_DIR || "./app/build/web"),
   oidc: {
     issuer: new URL(required("OIDC_ISSUER")),
     clientId: required("OIDC_CLIENT_ID"),
@@ -35,4 +36,9 @@ export const config = {
     scope: env.OIDC_SCOPE?.trim() || "openid profile email",
     allowInsecure,
   },
+  // Optional: native mobile app (Authentik public client). Both must be set to enable bearer tokens.
+  mobile:
+    env.MOBILE_OIDC_ISSUER?.trim() && env.MOBILE_OIDC_CLIENT_ID?.trim()
+      ? { issuer: new URL(env.MOBILE_OIDC_ISSUER.trim()), clientId: env.MOBILE_OIDC_CLIENT_ID.trim(), allowInsecure }
+      : null,
 };

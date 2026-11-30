@@ -1,93 +1,95 @@
 # Systems Hub
 
-Self-hosted link dashboard with **Authentik SSO**, **group-based visibility**, and an **admin panel** for managing links, categories and icons.
+One sign-in (Authentik SSO) to every service a user is allowed to use — on **Android** and the **web**.
 
-- Sign in once with Authentik; each user sees only the services their groups allow (optionally the rest greyed out, without URLs).
-- Admin panel (`/admin`, Authentik admin group only): add/edit/delete links, choose or create categories inline, pick a built-in icon or upload your own.
-- Light / dark / system theme toggle, plus a **Display & accessibility** panel: text size, high contrast, readable font (Atkinson Hyperlegible), underlined links, large focus outline, reduced motion. Full keyboard navigation, skip link, screen-reader labels.
-- **Branding:** Ministry name, Ministry logo and coat of arms uploaded from the admin panel, shown on the sign-in page and top bar.
+- Users sign in once with Authentik and see the services their **Authentik groups** allow (others hidden, or shown greyed out without their URL).
+- **Admin area** (Authentik admin group only): add/edit/delete links, inline new categories, built-in or uploaded icons, Ministry branding (name, logo, coat of arms), visibility settings.
+- **Accessibility built in:** light/dark/system theme, text size up to 150 %, high contrast, extra text spacing, underlined links, large focus outline, reduced motion; full screen-reader labels and keyboard support. Font: Atkinson Hyperlegible.
+- **Mobile-first** layout; the same Flutter code runs as the website (for testing and desktop use) and the Android app.
 
 ## Stack
 
-| Layer | Choice | Why |
-|---|---|---|
-| Runtime | **Node.js 22 LTS** | Long-term support, one language front to back |
-| Web server | **Express 5** | Minimal, well-audited, native async error handling |
-| Auth | **openid-client 6** (certified OIDC library) → **Authentik** | Authorization code + PKCE; no passwords stored in the hub |
-| Database | **SQLite** via **better-sqlite3** | Single file in `/data`; no DB server to run or secure |
-| Frontend | **Vanilla HTML/CSS/JS** (no framework, no build step) | Tiny attack surface, works with a strict CSP, fast |
-| Font | Atkinson Hyperlegible (self-hosted) | Designed for low-vision readers |
-| Mobile app | **PWA** (web manifest + service worker) | Installable on Android/iOS/desktop from the same code; same SSO |
-| Container | Docker (`node:22-bookworm-slim`, non-root) | Deployed via **Coolify**, fronted by **Nginx Proxy Manager** |
-
-Only 3 runtime dependencies (`express`, `openid-client`, `better-sqlite3`).
-
-```
-Internet ──► Nginx Proxy Manager (TLS) ──► Systems Hub :3000 ──► /data (SQLite)
-                     │                           │
-                     └────► Authentik ◄──────────┘  OIDC (code + PKCE)
-```
-
-## 1. Authentik
-
-Full step-by-step guide: **[docs/AUTHENTIK.md](docs/AUTHENTIK.md)** — groups, provider/application, Coolify variables, Nginx Proxy Manager, troubleshooting, and SSO for the other services.
-
-## 2. Deploy on Coolify
-
-New Resource → Git repository → branch `main`:
-
-| Setting | Value |
+| Layer | Technology |
 |---|---|
-| Build Pack | **Dockerfile** |
-| Ports Exposes | `3000` |
-| Persistent Storage | volume mounted at **`/data`** (database + uploaded icons — required) |
-| Environment Variables | from `.env.example`: `PUBLIC_URL`, `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` (mark secret), `ADMIN_GROUP` |
+| App (Android + web) | **Flutter 3.47.9 / Dart 3.13** (Material 3) |
+| Android sign-in | `flutter_appauth` — Authorization Code + PKCE in a Custom Tab; tokens in Android Keystore (`flutter_secure_storage`) |
+| Web sign-in | Server-side session (backend-for-frontend); tokens never reach the browser |
+| API server | **Node.js 22 LTS + Express 5** |
+| OIDC | `openid-client` 6 (web flow) · `jose` 6 (verifies Android access tokens: signature, issuer, audience, expiry) |
+| Identity provider | **Authentik** (2 OAuth2/OIDC providers: web + Android) |
+| Database | **SQLite** (`better-sqlite3`) on a `/data` volume — sessions, links, settings, uploaded images |
+| Hosting | One Docker container on **Coolify**, behind **Nginx Proxy Manager** (TLS) |
+| CI | GitHub Actions: analyze, test, web build, Android APK |
 
-**With Nginx Proxy Manager in front** (your setup): in Coolify set *Ports Mappings* `3000:3000` (or route through Coolify's proxy), then in NPM add a Proxy Host `hub.example.com → http://<coolify-vm-ip>:3000` with Let's Encrypt, **Force SSL**, **HTTP/2** and **HSTS** on. Firewall the VM so port 3000 is only reachable from NPM.
+No Redis, no separate database server, no external CDNs.
 
-## 3. Use it
+```
+ Android app ──(Bearer token)──┐
+                               ├─► Nginx Proxy Manager ─► Systems Hub container :3000 ─► /data (SQLite)
+ Browser ─────(session cookie)─┘          │                    │
+                                          └──► Authentik ◄─────┘  OIDC (code + PKCE)
+```
 
-Sign in as a member of `ADMIN_GROUP`, open **Admin**:
-- **Branding**: Ministry name, coat of arms (top of sign-in page) and Ministry logo (top bar + sign-in page). PNG, JPEG, WebP or SVG, max 1 MB.
-- **Visible to groups**: comma-separated Authentik group names. Empty = everyone who can sign in. Admins see everything.
-- **Dashboard settings → Show locked services greyed out**: off = hidden; on = name + icon only, never the URL.
-- First run seeds the original 12 services with placeholder `*.example.lan` URLs — edit them.
+## Repository layout
 
-## Mobile app (install)
+```
+app/        Flutter app (lib/, web/, android/)
+server/     Node API: auth, sessions, links, uploads, branding; serves the Flutter web build
+  static/   Built-in service icons + logo (served at /static)
+docs/       AUTHENTIK.md (step-by-step), HANDOFF.md (copy-paste summary)
+Dockerfile  Builds Flutter web + Node API into one image
+.github/    CI: checks, web build, Android APK
+```
 
-Systems Hub is an installable app (PWA) — no app store needed.
+## Setup
 
-- **Android (Chrome/Edge):** open the hub → tap **Install app** in the top bar (or browser menu → *Install app*).
-- **iPhone/iPad (Safari):** tap **Share → Add to Home Screen** (the dashboard shows this tip once).
-- **Desktop (Chrome/Edge):** install icon in the address bar.
+1. **Authentik:** follow **[docs/AUTHENTIK.md](docs/AUTHENTIK.md)** (web provider now, Android provider when ready).
+2. **Coolify:** New Resource → this Git repo →
 
-It opens full-screen with its own icon, signs in through Authentik like the website, and opens each service in the browser. Only the static app shell (CSS/JS/fonts/logos) is cached — link lists, sessions and uploads are never stored on the device. Requires HTTPS (NPM provides it).
+   | Setting | Value |
+   |---|---|
+   | Build Pack | **Dockerfile** |
+   | Ports Exposes | `3000` |
+   | Persistent Storage | volume at **`/data`** (required) |
+   | Environment Variables | see `.env.example` (`OIDC_CLIENT_SECRET` marked **secret**) |
 
-## Security model
+   First build takes ~5–8 min (downloads Flutter SDK, checksum-verified); later builds are cached.
+3. **Nginx Proxy Manager:** Proxy Host `hub.example.gov` → `http://<coolify-vm-ip>:3000`, Let's Encrypt, Force SSL, HTTP/2, HSTS. Firewall port 3000 to NPM only.
+4. Sign in as an admin → **Admin → Branding** and **Links**; replace the seeded `*.example.lan` URLs.
 
-- **The hub is a directory, not a gate.** Hiding a link doesn't stop someone who knows the URL. Enforce access on each service:
-  - Apps with native OIDC/OAuth (Nextcloud, Moodle, NetBox, MeshCentral, GLPI, Oracle APEX): add each as its own Authentik application and restrict it with group bindings.
-  - Apps without SSO (Printer Logs, ICT Tracker, etc.): Authentik **Proxy Provider (forward auth)** in front of them via NPM's advanced config.
-  - Because everything uses the same Authentik session, users sign in once and every app recognises them.
-- OIDC authorization code flow with **PKCE, state and nonce**; tokens never reach the browser.
-- Server-side sessions: random 256-bit token in an `HttpOnly`, `SameSite=Lax`, `Secure` (`__Host-` prefixed) cookie; only its SHA-256 is stored. Session ID rotated at login.
-- CSRF: all state-changing requests must carry our own `Origin`.
-- Strict CSP (`default-src 'none'`, no inline script/style), `frame-ancestors 'none'`, HSTS, `nosniff`, `no-referrer`.
-- Admin API checks the admin group server-side on every request.
-- Uploads: type detected from file bytes (PNG/JPEG/WebP/ICO/SVG), 1 MB max, SVGs with scripts/handlers refused, served with a `sandbox` CSP.
-- Input validation on every field; only `http(s)` URLs without embedded credentials.
-- Container runs as non-root; `OIDC_ALLOW_INSECURE` is refused when `NODE_ENV=production`.
-- Back up the `/data` volume.
+## Android app
+
+Built by GitHub Actions (**Actions → Build & test → artifact `systems-hub-android`**). Before building, set repository **Variables**:
+
+| Variable | Example |
+|---|---|
+| `HUB_URL` | `https://hub.example.gov` |
+| `HUB_APP_ID` | `gov.ministry.hub` (also the OAuth redirect scheme) |
+
+For a properly signed release add **Secrets** `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`, `ANDROID_STORE_PASSWORD`. Without them the APK uses debug keys (fine for testing, not for distribution).
+
+Local build: `cd app && flutter build apk --dart-define=HUB_URL=https://hub.example.gov`
 
 ## Local development
 
 ```bash
 npm install
-cp .env.example .env   # fill in, set PUBLIC_URL=http://localhost:3000
-node --env-file=.env server/index.js
+cd app && flutter pub get && flutter build web --csp --no-web-resources-cdn && cd ..
+cp .env.example .env   # fill in; PUBLIC_URL=http://localhost:3000
+node --env-file=.env server/index.js     # http://localhost:3000
 ```
-Add `http://localhost:3000/auth/callback` as a redirect URI in a dev Authentik provider.
+Add `http://localhost:3000/auth/callback` as a redirect URI on a dev Authentik provider.
 
-## Icons
+## Security model
 
-Systems Hub logo: `public/assets/logo.svg` (also the favicon). Built-in icons live in `public/assets/icons/` (Authentik, Nextcloud, NGINX, Moodle from [Simple Icons](https://simpleicons.org), CC0; trademarks belong to their owners; the rest are custom). Atkinson Hyperlegible font © Braille Institute, SIL OFL 1.1 (`public/fonts/`).
+- **The hub is a directory, not a gate:** each service must enforce access itself (its own Authentik application + group bindings, or Authentik forward-auth in NPM). See docs/AUTHENTIK.md Part G.
+- Web: OIDC code flow with PKCE/state/nonce; server-side sessions (256-bit token, `HttpOnly`, `SameSite=Lax`, `Secure`, `__Host-`); session rotated at login; CSRF origin checks on writes.
+- Android: public client + PKCE; tokens only in Keystore-backed storage; the server verifies every token's signature (JWKS), **issuer**, **audience** (so tokens for other apps are rejected) and expiry; `alg=none`/unknown keys rejected. App backups disabled; cleartext traffic disabled.
+- Strict CSP: scripts only from our origin (no inline/eval); Flutter needs `'wasm-unsafe-eval'` and inline styles. No requests to Google/CDNs (renderer and fonts self-hosted).
+- Admin checked server-side on every request; locked links never include URLs; group lists never sent to non-admins.
+- Uploads: type sniffed from bytes, 1 MB max, active SVG content refused, served with a `sandbox` CSP.
+- Container runs as non-root; Flutter SDK download is SHA-256 verified.
+
+## Licences
+
+Atkinson Hyperlegible © Braille Institute (SIL OFL 1.1). Authentik, Nextcloud, NGINX and Moodle icons from Simple Icons (CC0; trademarks belong to their owners).

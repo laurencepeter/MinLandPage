@@ -1,6 +1,13 @@
 # Authentik setup — step by step
 
-This guide connects **Systems Hub** to Authentik so staff sign in once (SSO) and see only the services their groups allow.
+This guide connects **Systems Hub** (Flutter app for Android + web, Node API) to Authentik so staff sign in once (SSO) and see only the services their groups allow.
+
+You create **two** providers:
+
+| Provider | Used by | Client type | When |
+|---|---|---|---|
+| **Systems Hub** (`systems-hub`) | Website (browser) | Confidential | Now (Part B) |
+| **Systems Hub Android** (`systems-hub-android`) | Android app | Public + PKCE | When testing the app (Part B2) |
 
 > Menu names below match Authentik 2024.x / 2025.x. Older versions may label things slightly differently (e.g. *Create with Wizard* instead of *Create with Provider*).
 
@@ -60,6 +67,32 @@ Systems Hub uses **Authentik group names** for permissions.
 
 ---
 
+## Part B2 — Android app provider
+
+Mobile apps can't keep a client secret, so the app gets its own **public** client.
+
+1. **Applications → Applications → Create with Provider**.
+2. **Application:** Name `Systems Hub Android`, Slug **`systems-hub-android`**. (Launch URL can be left empty.)
+3. **Provider type:** OAuth2/OpenID Provider.
+4. **Configure Provider:**
+   - **Authorization flow:** `default-provider-authorization-implicit-consent`
+   - **Invalidation flow** (if shown): `default-provider-invalidation-flow`
+   - **Client type:** **Public** (no secret)
+   - **Redirect URIs:** mode **Strict**, URL:
+     ```
+     gov.ministry.hub:/oauth2redirect
+     ```
+     (lowercase; must equal the app's ID — change both together if you use a different ID)
+   - **Signing Key:** **required** — select the same certificate as the web provider. The hub verifies the app's access tokens with this key (RS256).
+   - **Advanced protocol settings → Scopes:** `openid`, `email`, `profile`, **`offline_access`** (refresh tokens, so users stay signed in).
+   - Token validity: defaults are fine (short access token, longer refresh token).
+5. **Bindings:** bind the **same groups** as the web application.
+6. **Submit**, then from **Applications → Providers → Systems Hub Android** copy the **Issuer** and **Client ID**.
+
+The hub accepts only tokens whose issuer is this provider and whose audience is this Client ID — tokens issued to any other Authentik application are rejected.
+
+---
+
 ## Part C — Collect the values for Systems Hub
 
 1. **Applications → Providers** → click **Systems Hub (OIDC)**.
@@ -81,8 +114,12 @@ In the Coolify app → **Environment Variables**:
 | `OIDC_CLIENT_ID` | Client ID |
 | `OIDC_CLIENT_SECRET` | Client Secret — tick **Is secret / Lock** |
 | `ADMIN_GROUP` | `authentik Admins` or `hub-admins` |
+| `MOBILE_OIDC_ISSUER` | Android provider Issuer (Part B2), e.g. `https://auth.example.gov/application/o/systems-hub-android/` |
+| `MOBILE_OIDC_CLIENT_ID` | Android provider Client ID |
 
-Also: **Persistent Storage** → volume mounted at **`/data`**, **Port** `3000`. Deploy.
+Also: **Build Pack** `Dockerfile`, **Persistent Storage** → volume mounted at **`/data`**, **Ports Exposes** `3000`. Deploy (first build ~5–8 min).
+
+The two `MOBILE_*` variables can be added later; until then the Android app shows "Mobile sign-in isn't enabled on the hub yet".
 
 ---
 
@@ -104,6 +141,7 @@ Also: **Persistent Storage** → volume mounted at **`/data`**, **Port** `3000`.
 3. **Admin → Branding:** set the Ministry name, upload the coat of arms and Ministry logo → **Save branding**.
 4. Replace the placeholder `*.example.lan` URLs and set **Visible to groups** on each link.
 5. Sign in with a non-admin test user in another browser → confirm they only see their links and get no Admin menu.
+6. **Android:** install the APK from GitHub Actions (README → Android app), tap **Sign in with Authentik** → a Custom Tab opens Authentik → after sign-in you return to the app with the same links as on the web.
 
 ### Troubleshooting
 
@@ -113,6 +151,9 @@ Also: **Persistent Storage** → volume mounted at **`/data`**, **Port** `3000`.
 | Server error on *Sign in* | `OIDC_ISSUER` wrong or Authentik unreachable from the container. Test: `curl <issuer>.well-known/openid-configuration` from the VM. |
 | No Admin menu for an admin | Group name in `ADMIN_GROUP` must match exactly (case-sensitive); sign out and back in after changing groups. |
 | Everyone sees only "everyone" links | `groups` claim missing → ensure the *profile* scope is selected on the provider (Part B4). |
+| Android: "Mobile sign-in isn't enabled" | Set `MOBILE_OIDC_ISSUER` and `MOBILE_OIDC_CLIENT_ID` in Coolify and redeploy. |
+| Android: returns to browser, not the app | Redirect URI must be exactly `gov.ministry.hub:/oauth2redirect` (lowercase) and match the app ID. |
+| Android: signs in, then "couldn't verify your account" | Android provider has no **Signing Key**, or Issuer/Client ID in Coolify don't match the Android provider. |
 
 ---
 
