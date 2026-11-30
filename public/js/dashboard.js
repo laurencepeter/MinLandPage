@@ -7,6 +7,8 @@
 
   const [me, data, brand] = await Promise.all([api("/api/me"), api("/api/links"), Hub.loadBranding()]);
   document.getElementById("bar").replaceWith(topBar(me, "home", brand));
+  const hint = Hub.iosInstallHint();
+  if (hint) grid.before(hint);
   document.getElementById("greeting").textContent = `Hi, ${me.name.split(" ")[0]}`;
   if (new URLSearchParams(location.search).get("denied") === "admin") {
     toast("You don't have admin access.", "error");

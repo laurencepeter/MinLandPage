@@ -50,7 +50,10 @@ a { color: var(--accent); }
 [hidden] { display: none !important; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .muted { color: var(--muted); }
-.wrap { max-width: 1120px; margin: 0 auto; padding: 0 16px 64px; }
+.wrap {
+  max-width: 1120px; margin: 0 auto;
+  padding: env(safe-area-inset-top) max(16px, env(safe-area-inset-right)) calc(64px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+}
 
 /* ---------- Top bar ---------- */
 .bar {
@@ -124,7 +127,7 @@ a { color: var(--accent); }
 .empty { text-align: center; color: var(--muted); padding: 48px 0; }
 
 /* ---------- Login ---------- */
-.login { min-height: 100dvh; display: grid; place-items: center; padding: 24px 16px; position: relative; }
+.login { min-height: 100dvh; display: grid; place-items: center; padding: calc(24px + env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); position: relative; }
 .login .theme-corner { position: absolute; top: 16px; right: 16px; display: flex; gap: 6px; }
 .cat-add { margin-top: 12px; }
 .login-card {
@@ -191,6 +194,14 @@ a { color: var(--accent); }
 .brand-preview .muted { color: #64748b; font-size: .85rem; }
 .brand-actions { display: flex; gap: 6px; }
 
+/* ---------- Installable app ---------- */
+.install-btn span { white-space: nowrap; }
+.install-hint { display: flex; align-items: center; gap: 12px; margin: 0 0 20px; padding: 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); }
+.install-hint img { border-radius: 9px; flex: none; }
+.install-hint p { margin: 0; flex: 1; font-size: .9rem; }
+@media (display-mode: standalone) { .bar { padding-top: 10px; } }
+@media (max-width: 520px) { .install-btn span { display: none; } }
+
 /* ---------- Locked (no access) cards ---------- */
 .card.locked { opacity: .6; box-shadow: none; cursor: not-allowed; border-style: dashed; }
 .card.locked:hover { transform: none; border-color: var(--border); }
@@ -253,7 +264,7 @@ html[data-contrast] .card.locked { opacity: .8; }
 
 /* ---------- Toast ---------- */
 .toast {
-  position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);
+  position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%);
   padding: 10px 16px; border-radius: 10px; background: var(--text); color: var(--bg);
   font-size: .9rem; box-shadow: var(--shadow); z-index: 10; max-width: calc(100vw - 32px);
 }

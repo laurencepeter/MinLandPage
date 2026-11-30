@@ -27,6 +27,8 @@ const CSP = [
   "style-src 'self'",
   "img-src 'self'",
   "font-src 'self'",
+  "manifest-src 'self'",
+  "worker-src 'self'",
   "connect-src 'self'",
   "base-uri 'none'",
   "form-action 'self'",
@@ -80,6 +82,12 @@ const page = (name) => (req, res) => {
 
 // ---------- Public routes ----------
 app.get("/healthz", (req, res) => res.type("text").send("ok"));
+
+// Service worker must be revalidated on every load so updates roll out promptly.
+app.get("/sw.js", (req, res) => {
+  res.set({ "Cache-Control": "no-cache", "Content-Type": "text/javascript; charset=utf-8" });
+  res.sendFile(path.join(publicDir, "sw.js"));
+});
 app.use(
   express.static(publicDir, {
     index: false,
@@ -141,6 +149,29 @@ app.get("/api/branding", (req, res) => {
   const b = branding();
   res.set("Cache-Control", "no-cache");
   res.json({ ministryName: b.ministryName, logo: !!b.logo, coatOfArms: !!b.coatOfArms, v: b.updatedAt });
+});
+
+// Installable app (PWA) manifest — name follows the Ministry branding.
+app.get("/manifest.webmanifest", (req, res) => {
+  const { ministryName } = branding();
+  res.set({ "Content-Type": "application/manifest+json", "Cache-Control": "no-cache" });
+  res.send(JSON.stringify({
+    id: "/",
+    name: ministryName ? `Systems Hub — ${ministryName}` : "Systems Hub",
+    short_name: "Hub",
+    description: "All your services in one place, with single sign-on.",
+    start_url: "/",
+    scope: "/",
+    display: "standalone",
+    background_color: "#f6f7f9",
+    theme_color: "#1e3a8a",
+    icons: [
+      { src: "/assets/app/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+      { src: "/assets/app/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+      { src: "/assets/app/maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+      { src: "/assets/logo.svg", sizes: "any", type: "image/svg+xml", purpose: "any" },
+    ],
+  }));
 });
 
 app.get("/brand/:slot", (req, res) => {

@@ -39,6 +39,7 @@ window.Hub = (() => {
     light: ["M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z", "M12 2v2", "M12 20v2", "M4.9 4.9l1.4 1.4", "M17.7 17.7l1.4 1.4", "M2 12h2", "M20 12h2", "M4.9 19.1l1.4-1.4", "M17.7 6.3l1.4-1.4"],
     dark: ["M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"],
     logout: ["M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4", "M16 17l5-5-5-5", "M21 12H9"],
+    install: ["M12 3v12", "M7 10l5 5 5-5", "M5 21h14"],
     a11y: ["M12 2a2 2 0 1 0 0 4 2 2 0 0 0 0-4z", "M4 8l8 2 8-2", "M12 10v5", "M9 22l3-7 3 7"],
     lock: ["M5 11h14v10H5z", "M8 11V7a4 4 0 0 1 8 0v4"],
   };
@@ -170,6 +171,55 @@ window.Hub = (() => {
     }
   }
 
+  // ---------- Installable app (PWA) ----------
+  if ("serviceWorker" in navigator) {
+    addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
+  }
+  let deferredInstall = null;
+  const installButtons = new Set();
+  addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault(); // show our own button instead of the browser mini-bar
+    deferredInstall = e;
+    installButtons.forEach((b) => (b.hidden = false));
+  });
+  addEventListener("appinstalled", () => {
+    deferredInstall = null;
+    installButtons.forEach((b) => (b.hidden = true));
+  });
+  function installButton() {
+    const btn = el("button", {
+      class: "btn btn-sm install-btn", type: "button", hidden: !deferredInstall,
+      title: "Install Systems Hub as an app", "aria-label": "Install app",
+      onclick: async () => {
+        if (!deferredInstall) return;
+        deferredInstall.prompt();
+        await deferredInstall.userChoice.catch(() => null);
+        deferredInstall = null;
+        btn.hidden = true;
+      },
+    }, svg(ICONS.install), el("span", { text: "Install app" }));
+    installButtons.add(btn);
+    return btn;
+  }
+  const isStandalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+
+  // iOS has no install prompt: show a one-time, dismissible hint instead.
+  function iosInstallHint() {
+    let dismissed = false;
+    try { dismissed = localStorage.getItem("hub-ios-hint") === "1"; } catch { /* ignore */ }
+    if (!isIOS() || isStandalone() || dismissed) return null;
+    const box = el("aside", { class: "install-hint", "aria-label": "Install tip" },
+      el("img", { src: "/assets/app/icon-192.png", alt: "", width: 36, height: 36 }),
+      el("p", {}, el("strong", { text: "Add Systems Hub to your Home Screen" }), el("br"),
+        "Tap ", el("strong", { text: "Share" }), " then ", el("strong", { text: "Add to Home Screen" }), "."),
+      el("button", {
+        class: "btn btn-icon", type: "button", "aria-label": "Dismiss tip", text: "✕",
+        onclick: () => { try { localStorage.setItem("hub-ios-hint", "1"); } catch { /* ignore */ } box.remove(); },
+      }));
+    return box;
+  }
+
   // Branding (public endpoint, also used on the login page).
   async function loadBranding() {
     try {
@@ -201,6 +251,7 @@ window.Hub = (() => {
         el("a", { href: "/", "aria-current": current === "home" ? "page" : null, text: "Dashboard" }),
         me.isAdmin ? el("a", { href: "/admin", "aria-current": current === "admin" ? "page" : null, text: "Admin" }) : null),
       el("span", { class: "spacer" }),
+      installButton(),
       el("span", { class: "user", title: me.email || me.name },
         el("span", { class: "avatar", text: initials, "aria-hidden": "true" }),
         el("span", { class: "user-name", text: me.name })),
@@ -223,5 +274,5 @@ window.Hub = (() => {
     return /^[a-z0-9-]+\.svg$/.test(icon) ? `/assets/icons/${icon}` : null;
   }
 
-  return { el, svg, ICONS, api, toast, themeButton, a11yButton, topBar, loadBranding, iconTile, iconSrc };
+  return { el, svg, ICONS, api, toast, themeButton, a11yButton, topBar, loadBranding, iconTile, iconSrc, iosInstallHint, isStandalone };
 })();

@@ -17,6 +17,7 @@ Self-hosted link dashboard with **Authentik SSO**, **group-based visibility**, a
 | Database | **SQLite** via **better-sqlite3** | Single file in `/data`; no DB server to run or secure |
 | Frontend | **Vanilla HTML/CSS/JS** (no framework, no build step) | Tiny attack surface, works with a strict CSP, fast |
 | Font | Atkinson Hyperlegible (self-hosted) | Designed for low-vision readers |
+| Mobile app | **PWA** (web manifest + service worker) | Installable on Android/iOS/desktop from the same code; same SSO |
 | Container | Docker (`node:22-bookworm-slim`, non-root) | Deployed via **Coolify**, fronted by **Nginx Proxy Manager** |
 
 Only 3 runtime dependencies (`express`, `openid-client`, `better-sqlite3`).
@@ -51,6 +52,16 @@ Sign in as a member of `ADMIN_GROUP`, open **Admin**:
 - **Visible to groups**: comma-separated Authentik group names. Empty = everyone who can sign in. Admins see everything.
 - **Dashboard settings → Show locked services greyed out**: off = hidden; on = name + icon only, never the URL.
 - First run seeds the original 12 services with placeholder `*.example.lan` URLs — edit them.
+
+## Mobile app (install)
+
+Systems Hub is an installable app (PWA) — no app store needed.
+
+- **Android (Chrome/Edge):** open the hub → tap **Install app** in the top bar (or browser menu → *Install app*).
+- **iPhone/iPad (Safari):** tap **Share → Add to Home Screen** (the dashboard shows this tip once).
+- **Desktop (Chrome/Edge):** install icon in the address bar.
+
+It opens full-screen with its own icon, signs in through Authentik like the website, and opens each service in the browser. Only the static app shell (CSS/JS/fonts/logos) is cached — link lists, sessions and uploads are never stored on the device. Requires HTTPS (NPM provides it).
 
 ## Security model
 
