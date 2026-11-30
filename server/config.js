@@ -1,0 +1,38 @@
+import path from "node:path";
+
+const env = process.env;
+const isProd = env.NODE_ENV === "production";
+
+function required(name) {
+  const v = env[name]?.trim();
+  if (!v) throw new Error(`Missing required environment variable ${name}`);
+  return v;
+}
+
+const publicUrl = new URL(env.PUBLIC_URL?.trim() || (isProd ? required("PUBLIC_URL") : "http://localhost:3000"));
+const allowInsecure = env.OIDC_ALLOW_INSECURE === "1";
+
+if (allowInsecure && isProd) {
+  throw new Error("OIDC_ALLOW_INSECURE=1 is for local testing only and is refused when NODE_ENV=production");
+}
+if (isProd && publicUrl.protocol !== "https:") {
+  throw new Error("PUBLIC_URL must be https:// in production");
+}
+
+export const config = {
+  isProd,
+  port: Number(env.PORT) || 3000,
+  publicUrl,
+  origin: publicUrl.origin,
+  secureCookies: publicUrl.protocol === "https:",
+  dataDir: path.resolve(env.DATA_DIR || "./data"),
+  sessionTtlMs: (Number(env.SESSION_TTL_HOURS) || 8) * 3600_000,
+  adminGroup: env.ADMIN_GROUP?.trim() || "authentik Admins",
+  oidc: {
+    issuer: new URL(required("OIDC_ISSUER")),
+    clientId: required("OIDC_CLIENT_ID"),
+    clientSecret: required("OIDC_CLIENT_SECRET"),
+    scope: env.OIDC_SCOPE?.trim() || "openid profile email",
+    allowInsecure,
+  },
+};

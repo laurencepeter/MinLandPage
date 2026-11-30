@@ -1,6 +1,11 @@
 .git
 .github
-README.md
+node_modules
+data
+*.db
+*.db-*
+.env
+.env.*
+*.md
 Dockerfile
 .dockerignore
-*.png

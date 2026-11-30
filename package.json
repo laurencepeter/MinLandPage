@@ -1,0 +1,19 @@
+{
+  "name": "systems-hub",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Self-hosted link dashboard with Authentik SSO and an admin panel",
+  "type": "module",
+  "main": "server/index.js",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node server/index.js"
+  },
+  "dependencies": {
+    "better-sqlite3": "^12.4.1",
+    "express": "^5.1.0",
+    "openid-client": "^6.8.1"
+  }
+}
