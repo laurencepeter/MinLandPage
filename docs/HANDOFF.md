@@ -21,6 +21,7 @@ STACK
 - Database: SQLite (better-sqlite3) on a persistent /data volume
 - No Redis, no separate DB server, no external CDNs
 - Hosting: single Docker container on Coolify, behind Nginx Proxy Manager
+- Users/groups: Active Directory -> Authentik (LDAP source)
 - CI: GitHub Actions builds the web app and the Android APK
 
 =====================================================================
@@ -82,14 +83,41 @@ NGINX PROXY MANAGER  (DNS already working)
   Firewall:    port 3000 reachable from NPM only
 
 =====================================================================
-RECOMMENDED (real SSO per service)
+EVERY OTHER SERVICE — one login, per-app permissions
 =====================================================================
-  The hub only shows/hides links; each service must enforce access itself.
-  - Apps with OIDC (Nextcloud, Moodle, NetBox, MeshCentral, GLPI, Oracle APEX):
-    one Authentik OIDC application each + group bindings.
-  - Apps without SSO (Printer Logs, ICT Tracker, TriniHub, Xiao):
-    Authentik Proxy Provider (forward auth) + embedded outpost, configured in NPM.
-  - Optional: System > Brands — Ministry title/logo on the Authentik login page.
+  Rule: visiting ANY app (via the hub or by URL) must go through Authentik:
+  not signed in -> Authentik login; not allowed -> Access denied; allowed -> in.
+
+  Per service = its own Authentik Application + bindings (AD groups):
+  1) GATE (all services except the hub and Authentik itself):
+     Proxy Provider, mode "Forward auth (single application)"
+     -> add to Embedded Outpost -> paste the NPM snippet into the proxy
+        host's Advanced tab. Use "Unauthenticated Paths" for API/agent
+        endpoints (e.g. MeshCentral /agent.ashx, Nextcloud /remote.php).
+  2) IN-APP SSO where supported (OIDC provider + app settings):
+     Nextcloud (user_oidc), Moodle (OAuth 2 services), NetBox (social auth),
+     MeshCentral (authStrategies.oidc), GLPI (SSO plugin), Oracle APEX
+     (Social Sign-In). Switch apps to SSO-only/auto-redirect where possible.
+  - Systems Hub: NO gate (it enforces Authentik itself; a gate would block
+    the Android app's API calls).
+  - Per-app checklist with paths: docs/AUTHENTIK.md Part G.
+
+=====================================================================
+ACTIVE DIRECTORY
+=====================================================================
+  - Users come from AD via Authentik LDAP Source: Sync users AND Sync groups ON
+  - Login = AD email + AD password (identification: Email; password: LDAP)
+  - Use AD group names (exact, case-sensitive) for app bindings, the hub's
+    ADMIN_GROUP and the hub's per-link "Visible to groups"
+
+=====================================================================
+NETWORK
+=====================================================================
+  - All public traffic via NPM (already the case)
+  - Firewall each backend (apps, Coolify :3000, Authentik) to accept only
+    from the NPM host — no direct IP:port access, also from the LAN
+  - Internal DNS for app hostnames -> NPM (split DNS)
+  - NPM admin (port 81) internal only
 
 Full step-by-step guide: docs/AUTHENTIK.md in the repo.
 ```

@@ -157,32 +157,86 @@ The two `MOBILE_*` variables can be added later; until then the Android app show
 
 ---
 
-## Part G — Real SSO for every service (recommended)
+## Part G — Protect every service (one login, per-app permissions)
 
-The hub hides links, but **each service must enforce access itself**. Because every app uses the same Authentik session, users still sign in only once.
+**Goal:** whichever way a user arrives — through the hub or by typing an app's address — they must pass Authentik first. Not signed in → Authentik login. Signed in but not in an allowed group → "Access denied". Allowed → straight in, no second login.
 
-### Apps with native OIDC/OAuth2
-Repeat **Part B** for each (new provider + application, own slug, own redirect URI from that app's docs), then **bind the allowed groups** to that application:
+### How it works
 
-| App | Where to configure SSO in the app |
-|---|---|
-| Nextcloud | *OpenID Connect user backend* (`user_oidc`) app |
-| Moodle | Site admin → Server → OAuth 2 services (+ enable OAuth 2 auth plugin) |
-| NetBox | `REMOTE_AUTH_BACKEND = 'social_core.backends.open_id_connect.OpenIdConnectAuth'` in config |
-| MeshCentral | `config.json` → domain → `authStrategies.oidc` |
-| GLPI | OAuth/SSO plugin, or SAML via Authentik SAML provider |
-| Oracle APEX | Shared Components → Authentication Schemes → *Social Sign-In* (OpenID Connect) |
+Each service is its **own Authentik Application** with its **own group bindings** (who may use it). Two layers per service:
 
-Authentik's integration docs (`docs.goauthentik.io/integrations`) have tested guides for many of these.
+| Layer | What it does | Configured in |
+|---|---|---|
+| **1. Gate — forward auth** (every service) | Nginx Proxy Manager asks Authentik before the request reaches the app. Blocks anyone not signed in or not allowed. | Authentik Proxy Provider + NPM *Advanced* tab |
+| **2. In-app SSO — OIDC** (where the app supports it) | The app learns who the user is and signs them in silently (no local password). | Authentik OAuth2 provider + the app's admin settings |
 
-### Apps without SSO (Printer Logs, ICT Tracker, TriniHub, Xiao…)
-Put them behind Authentik **forward auth** in NPM:
+Use **Forward auth (single application)** mode for each service — *domain-level* mode shares one Application across all hosts, which removes per-app permissions.
 
-1. **Applications → Create with Provider** → type **Proxy Provider** → mode **Forward auth (single application)** → External host `https://printerlogs.example.gov`.
-2. Bind the allowed groups to the application.
-3. **Applications → Outposts** → edit the **authentik Embedded Outpost** → add the new application.
-4. In NPM, edit that proxy host → **Advanced** tab → paste the **Nginx Proxy Manager** snippet shown on the provider's **Setup / Instructions** page in Authentik (it points `auth_request` at `/outpost.goauthentik.io/auth/nginx`).
-5. Visit the app → you're bounced to Authentik (or straight in if already signed in).
+### G1 — Gate one service (repeat for each)
+
+1. **Applications → Create with Provider**
+   - Name/slug: e.g. `GLPI` / `glpi`
+   - Provider type: **Proxy Provider** → mode **Forward auth (single application)**
+   - External host: `https://glpi.example.gov`
+   - Advanced → **Unauthenticated Paths**: the app's API/agent paths from the checklist below (one regex per line), if any
+   - Bindings: the AD groups allowed to use this app
+2. **Applications → Outposts** → edit **authentik Embedded Outpost** → add the application → Update.
+3. **NPM** → that Proxy Host → **Advanced** tab → paste the *Nginx Proxy Manager* snippet from the provider's **Setup / Instructions** tab in Authentik (it adds `auth_request /outpost.goauthentik.io/auth/nginx`). Save.
+4. Test in a private window: you must land on the Authentik login page.
+
+### G2 — Add in-app SSO (apps that support OIDC)
+
+Repeat **Part B** for the app (OAuth2/OpenID provider, **Confidential**, redirect URI from the app's docs, same group bindings), then enter the **Issuer, Client ID, Client Secret** in the app. Where possible, switch the app to **SSO-only / auto-redirect** so its local login form isn't used. Authentik's tested guides: `docs.goauthentik.io/integrations`.
+
+### Per-service checklist
+
+| Service | Gate (G1) | In-app SSO (G2) | Leave open (Unauthenticated Paths) — only if you use these clients |
+|---|---|---|---|
+| **Systems Hub** | **No** — it enforces Authentik itself, and the Android app's API calls would be blocked by a gate | Built in (done) | — |
+| **Authentik** | No — it *is* the login | — | — |
+| **Nextcloud** | Yes | `user_oidc` app ("OpenID Connect user backend") | Desktop/phone sync & calendars: `^/remote\.php/.*`, `^/ocs/.*`, `^/status\.php$`, `^/\.well-known/(caldav|carddav)$`, `^/index\.php/login/v2/poll$` (these keep Nextcloud's own app-password login) |
+| **Moodle** | Yes | Site admin → Server → OAuth 2 services + OAuth 2 auth plugin | Moodle mobile app: `^/webservice/.*`, `^/login/token\.php$` |
+| **NetBox** | Yes | `configuration.py` → `REMOTE_AUTH_BACKEND = 'social_core.backends.open_id_connect.OpenIdConnectAuth'` + `SOCIAL_AUTH_OIDC_*` | Scripts using API tokens: `^/api/.*` |
+| **MeshCentral** | Yes | `config.json` → domain → `authStrategies.oidc` | **Required** for device agents: `^/agent\.ashx.*`, `^/meshrelay\.ashx.*`, `^/meshagents.*` |
+| **GLPI** | Yes | OAuth/SAML SSO plugin (check your GLPI version) | Inventory agents/API: `^/front/inventory\.php.*`, `^/marketplace/glpiinventory/.*`, `^/apirest\.php.*` |
+| **Oracle APEX** | Yes | Authentication Schemes → *Social Sign-In* (OpenID Connect) | Published REST services: `^/ords/.*/(api|rest)/.*` (adjust to your ORDS paths) |
+| **NPM admin UI** | Yes (and never expose port 81 publicly) | — | — |
+| **Printer Logs, ICT Tracker, TriniHub, Xiao** | Yes | Not needed (or add OIDC later if they're in-house apps) | Only machine-to-machine endpoints, if any |
+
+> Exact client/agent paths vary by version — after gating, test each app's desktop/mobile clients and agents, and add only the paths that break. Excluded paths are still protected by the app's own authentication.
+
+If an app needs to know the user behind the gate, Authentik passes headers such as `X-authentik-username`, `X-authentik-email`, `X-authentik-groups`.
+
+---
+
+## Part H — Active Directory users & groups
+
+Users already come from AD via Authentik's **LDAP Source** (**Directory → Federation & Social login**). Check:
+
+1. **Sync users** and **Sync groups** are both enabled; group base DN / filter include the groups you'll use for permissions.
+2. Users sign in with their **AD email + AD password**: Identification stage *User fields* include **Email**; Password stage backends include **LDAP**.
+3. Use **AD group names exactly** (case-sensitive) for: each Application's bindings, the hub's `ADMIN_GROUP` (e.g. AD group `Hub-Admins`), and the hub's *Visible to groups* field on each link.
+4. Group changes in AD flow to Authentik on the next sync and to the hub at the user's next sign-in.
+
+Manage people and groups in AD as usual — Authentik, every app and the hub follow.
+
+---
+
+## Part I — Network: no way around Authentik
+
+All public traffic already goes through Nginx Proxy Manager. Close the remaining bypasses:
+
+1. **Firewall every backend** so its port accepts connections **only from the NPM host** — app VMs, the Coolify VM (hub port 3000) and Authentik:
+   ```bash
+   # example with ufw on each backend VM
+   ufw allow from <NPM-IP> to any port <app-port> proto tcp
+   ufw deny <app-port>/tcp
+   ```
+2. **Internal users through NPM too:** point internal DNS for `hub.`, `glpi.`, `cloud.` … at NPM (split DNS), so LAN/VPN users get the same Authentik check instead of reaching apps by IP.
+3. **NPM admin (port 81):** internal/VPN only, and gated per G1.
+4. **Test the bypass:** from a LAN machine, `curl http://<app-vm-ip>:<port>` must time out / be refused.
+
+Result: the only way into any app is NPM → Authentik → app.
 
 ---
 
