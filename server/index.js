@@ -8,6 +8,7 @@ import { createSessions } from "./session.js";
 import { createAuth } from "./auth.js";
 import { createBearerAuth } from "./bearer.js";
 import { createStatusChecker, publicStatus } from "./status.js";
+import { createSso } from "./sso.js";
 import { HttpError, str, int, httpUrl, groupList, sniffImage } from "./validate.js";
 
 const root = path.dirname(fileURLToPath(import.meta.url));
@@ -20,6 +21,7 @@ const sessions = createSessions(db, { ttlMs: config.sessionTtlMs, secure: config
 const auth = createAuth({ config, sessions });
 const bearer = createBearerAuth(config);
 const statusChecker = createStatusChecker({ db, config });
+const sso = config.sso ? createSso({ config, hubCookieName: sessions.cookieName }) : null;
 
 const app = express();
 app.disable("x-powered-by");
@@ -56,6 +58,11 @@ app.use((req, res, next) => {
   if (config.secureCookies) res.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
   next();
 });
+
+// ---------- /sso/: relayed Authentik sign-in (before CSRF: Authentik has its own CSRF protection,
+// and other apps' servers call its token endpoint without an Origin header) ----------
+if (sso) app.use("/sso", sso.handler);
+else app.use("/sso", (req, res) => res.status(404).type("text").send("Not found"));
 
 const bearerToken = (req) => {
   const h = req.get("authorization");
@@ -396,7 +403,11 @@ console.log(fs.existsSync(webIndex) && fs.existsSync(path.join(webDir, "main.dar
   ? `Web app: found (${webDir})`
   : `WARNING: Web app files missing in ${webDir} — the page will not load. Rebuild the image.`);
 
-app.listen(config.port, () => {
+const server = app.listen(config.port, () => {
   const where = config.setupMode ? "SETUP MODE (no public URL yet)" : `public URL ${config.publicUrl.href} (from ${config.publicUrlSource ?? "default"})`;
   console.log(`RDLG Apps listening on :${config.port} — ${where}${bearer ? " — mobile tokens enabled" : ""}`);
+  if (sso) console.log(`Sign-in relay: ${new URL("/sso/", config.publicUrl).href} -> ${config.sso.internal.origin} (Authentik stays internal)`);
+});
+server.on("upgrade", (req, socket, head) => {
+  if (!sso || !sso.upgrade(req, socket, head)) socket.destroy();
 });

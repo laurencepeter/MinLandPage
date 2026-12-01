@@ -15,10 +15,14 @@ services:
     environment:
       # --- Required for sign-in (values from the Authentik admin) ---
       PUBLIC_URL: ${PUBLIC_URL:-}                     # https://hub.example.gov
-      OIDC_ISSUER: ${OIDC_ISSUER:-}                   # https://auth.example.gov/application/o/rdlg-apps/
+      OIDC_ISSUER: ${OIDC_ISSUER:-}                   # https://rdlgapps.gov.tt/sso/application/o/rdlg-apps/
       OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:-}
       OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-}     # mark as secret/locked in Coolify
       ADMIN_GROUP: ${ADMIN_GROUP:-authentik Admins}   # AD group for the Admin area
+
+      # --- Internal-only Authentik, relayed at https://<PUBLIC_URL>/sso/ ---
+      AUTHENTIK_INTERNAL_URL: ${AUTHENTIK_INTERNAL_URL:-}   # e.g. http://10.0.0.5:9000 (Authentik VM; no DNS/NPM needed)
+      SSO_ALLOW_EXTRA: ${SSO_ALLOW_EXTRA:-}                 # optional regex for extra /sso/ paths (leave empty)
 
       # --- Android app (add when the Android provider exists) ---
       MOBILE_OIDC_ISSUER: ${MOBILE_OIDC_ISSUER:-}

@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import * as oidc from "openid-client";
-import { createRemoteJWKSet, jwtVerify } from "jose";
+import { createRemoteJWKSet, jwtVerify, customFetch as joseCustomFetch } from "jose";
+import { createInternalFetch } from "./sso.js";
 
 // Bearer-token auth for the native mobile app (Authentik public client + PKCE).
 // Tokens are verified locally against the provider's JWKS with issuer AND audience checks,
@@ -10,12 +11,17 @@ export function createBearerAuth(config) {
   if (!m) return null;
 
   let ctx = null;
+  const internalFetch = createInternalFetch(config);
   function getCtx() {
     ctx ??= oidc
-      .discovery(m.issuer, m.clientId, undefined, oidc.None(), m.allowInsecure ? { execute: [oidc.allowInsecureRequests] } : undefined)
+      .discovery(m.issuer, m.clientId, undefined, oidc.None(), {
+        ...(m.allowInsecure ? { execute: [oidc.allowInsecureRequests] } : {}),
+        ...(internalFetch ? { [oidc.customFetch]: internalFetch } : {}),
+      })
       .then((cfg) => {
         const meta = cfg.serverMetadata();
-        return { cfg, meta, jwks: createRemoteJWKSet(new URL(meta.jwks_uri)) };
+        const jwks = createRemoteJWKSet(new URL(meta.jwks_uri), internalFetch ? { [joseCustomFetch]: internalFetch } : undefined);
+        return { cfg, meta, jwks };
       })
       .catch((err) => {
         ctx = null;

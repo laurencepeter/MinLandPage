@@ -1,4 +1,5 @@
 import * as oidc from "openid-client";
+import { createInternalFetch } from "./sso.js";
 
 const LOGIN_TTL_MS = 10 * 60_000;
 
@@ -9,6 +10,7 @@ const safeReturnTo = (v) =>
 export function createAuth({ config, sessions }) {
   const redirectUri = new URL("/auth/callback", config.publicUrl).href;
   let discovered = null;
+  const internalFetch = createInternalFetch(config);
 
   function getClient() {
     if (!config.oidc) return Promise.reject(new Error("OIDC not configured"));
@@ -18,7 +20,10 @@ export function createAuth({ config, sessions }) {
         config.oidc.clientId,
         config.oidc.clientSecret,
         undefined,
-        config.oidc.allowInsecure ? { execute: [oidc.allowInsecureRequests] } : undefined
+        {
+          ...(config.oidc.allowInsecure ? { execute: [oidc.allowInsecureRequests] } : {}),
+          ...(internalFetch ? { [oidc.customFetch]: internalFetch } : {}),
+        }
       )
       .catch((err) => {
         discovered = null; // retry on next request instead of caching the failure

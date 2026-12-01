@@ -1,5 +1,8 @@
 # Authentik setup — step by step
 
+> **Current design (Dec 2026):** Authentik is **internal-only** and relayed by RDLG Apps at `https://rdlgapps.gov.tt/sso/` — no DNS record or NPM entry for Authentik. The request to send is **[AUTHENTIK-REQUEST.md](AUTHENTIK-REQUEST.md)**. Where this document mentions `auth.example.gov` or NPM forward-auth gates, the internal design replaces it.
+
+
 This guide connects **RDLG Apps** (Flutter app for Android + web, Node API) to Authentik so staff sign in once (SSO) and see only the services their groups allow.
 
 You create **two** providers:

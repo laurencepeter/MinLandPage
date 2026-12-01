@@ -1,5 +1,8 @@
 # RDLG Apps — handoff (copy & send)
 
+> **Current design (Dec 2026):** Authentik is **internal-only** and relayed by RDLG Apps at `https://rdlgapps.gov.tt/sso/` — no DNS record or NPM entry for Authentik. The request to send is **[AUTHENTIK-REQUEST.md](AUTHENTIK-REQUEST.md)**. Where this document mentions `auth.example.gov` or NPM forward-auth gates, the internal design replaces it.
+
+
 Replace `hub.example.gov`, `auth.example.gov` and `gov.ministry.hub` with real values.
 
 ```

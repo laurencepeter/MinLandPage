@@ -38,6 +38,7 @@ export function createSessions(db, { ttlMs, secure }) {
   }
 
   return {
+    cookieName,
     get(req) {
       const token = readToken(req);
       if (!token) return null;

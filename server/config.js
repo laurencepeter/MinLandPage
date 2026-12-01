@@ -46,6 +46,24 @@ const oidcVars = ["OIDC_ISSUER", "OIDC_CLIENT_ID", "OIDC_CLIENT_SECRET"];
 const oidcMissing = oidcVars.filter((n) => !env[n]?.trim());
 if (oidcMissing.length) setupIssues.push(`${oidcMissing.join(", ")} not set`);
 
+// Optional: Authentik on the internal network, relayed by RDLG Apps at /sso/ (see server/sso.js).
+let sso = null;
+const internalAuthentik = env.AUTHENTIK_INTERNAL_URL?.trim();
+if (internalAuthentik && !setupMode) {
+  try {
+    const internal = new URL(internalAuthentik);
+    if (!/^https?:$/.test(internal.protocol)) throw new Error("must be http:// or https://");
+    let allowExtra = null;
+    if (env.SSO_ALLOW_EXTRA?.trim()) allowExtra = new RegExp(env.SSO_ALLOW_EXTRA.trim());
+    sso = { internal, allowExtra };
+  } catch (err) {
+    setupIssues.push(`AUTHENTIK_INTERNAL_URL / SSO_ALLOW_EXTRA invalid (${err.message})`);
+  }
+}
+if (sso && env.OIDC_ISSUER?.trim() && !env.OIDC_ISSUER.trim().startsWith(new URL("/sso/", publicUrl).href)) {
+  setupIssues.push(`OIDC_ISSUER should start with ${new URL("/sso/", publicUrl).href} when AUTHENTIK_INTERNAL_URL is set`);
+}
+
 export const config = {
   isProd,
   setupMode,
@@ -63,6 +81,7 @@ export const config = {
   statusIntervalMs: Math.max(0, Number(env.STATUS_INTERVAL_SECONDS ?? 60)) * 1000,
   authentikUrl: env.AUTHENTIK_URL?.trim() || null,
   oidcMissing,
+  sso,
   oidc: oidcMissing.length || setupMode
     ? null
     : {
