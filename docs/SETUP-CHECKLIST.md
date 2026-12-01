@@ -71,13 +71,15 @@ Tick each box as you go. Replace `hub.example.gov`, `auth.example.gov` and `gov.
 | ☐ | Variable | Required | Where to get it | Example |
 |---|---|---|---|---|
 | ☐ | `PUBLIC_URL` | Yes | Your hub domain (step 1) | `https://hub.example.gov` |
-| ☐ | `OIDC_ISSUER` | Yes | Authentik → web provider → Issuer | `https://auth.example.gov/application/o/systems-hub/` |
-| ☐ | `OIDC_CLIENT_ID` | Yes | Authentik → web provider → Client ID | `aB3x…` |
-| ☐ | `OIDC_CLIENT_SECRET` 🔒 | Yes | Authentik → web provider → Edit → Client Secret · tick **Is Secret** in Coolify | `…` |
+| ☐ | `OIDC_ISSUER` | Yes (for sign-in) | Authentik → web provider → Issuer | `https://auth.example.gov/application/o/systems-hub/` |
+| ☐ | `OIDC_CLIENT_ID` | Yes (for sign-in) | Authentik → web provider → Client ID | `aB3x…` |
+| ☐ | `OIDC_CLIENT_SECRET` 🔒 | Yes (for sign-in) | Authentik → web provider → Edit → Client Secret · tick **Is Secret** in Coolify | `…` |
 | ☐ | `ADMIN_GROUP` | Yes | AD group name, exactly as in Authentik → Directory → Groups | `Hub-Admins` |
 | ☐ | `MOBILE_OIDC_ISSUER` | For Android | Authentik → Android provider → Issuer | `https://auth.example.gov/application/o/systems-hub-android/` |
 | ☐ | `MOBILE_OIDC_CLIENT_ID` | For Android | Authentik → Android provider → Client ID | `xY9k…` |
 | ☐ | `SESSION_TTL_HOURS` | No (default 8) | Your policy | `8` |
+
+Only `PUBLIC_URL` is needed for the container to start; without the three `OIDC_*` values the hub runs but shows "Sign-in isn't set up yet".
 
 Already set inside the image — **don't add**: `NODE_ENV`, `PORT`, `DATA_DIR`, `WEB_DIR`. **Never set** `OIDC_ALLOW_INSECURE` (test-only; refused in production).
 

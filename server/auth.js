@@ -11,6 +11,7 @@ export function createAuth({ config, sessions }) {
   let discovered = null;
 
   function getClient() {
+    if (!config.oidc) return Promise.reject(new Error("OIDC not configured"));
     discovered ??= oidc
       .discovery(
         config.oidc.issuer,
@@ -27,6 +28,7 @@ export function createAuth({ config, sessions }) {
   }
 
   async function login(req, res) {
+    if (!config.oidc) return res.redirect(303, "/login?error=notconfigured");
     const client = await getClient();
     const pkceVerifier = oidc.randomPKCECodeVerifier();
     const state = oidc.randomState();
@@ -46,6 +48,7 @@ export function createAuth({ config, sessions }) {
   }
 
   async function callback(req, res) {
+    if (!config.oidc) return res.redirect(303, "/login?error=notconfigured");
     const pending = sessions.get(req)?.pending;
     if (!pending) return res.redirect(303, "/login?error=expired");
 

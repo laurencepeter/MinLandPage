@@ -371,6 +371,10 @@ app.use((err, req, res, next) => {
   res.status(status).json({ error: message });
 });
 
+if (config.oidcMissing.length) {
+  console.warn(`WARNING: web sign-in disabled until these are set: ${config.oidcMissing.join(", ")}`);
+}
+
 app.listen(config.port, () => {
   console.log(`Systems Hub listening on :${config.port} — public URL ${config.publicUrl.href}${bearer ? " — mobile tokens enabled" : ""}`);
 });
