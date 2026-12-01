@@ -34,6 +34,7 @@ class HubController extends ChangeNotifier {
       loginError = switch (err) {
         'denied' => 'Sign-in failed or was cancelled. Try again.',
         'expired' => 'Your sign-in took too long. Try again.',
+        'unavailable' => 'Authentik can\'t be reached right now, so sign-in is unavailable. Try again in a few minutes.',
         'notconfigured' => 'Sign-in isn\'t set up yet. An administrator needs to add the Authentik settings (OIDC_ISSUER, OIDC_CLIENT_ID, OIDC_CLIENT_SECRET).',
         _ => null,
       };

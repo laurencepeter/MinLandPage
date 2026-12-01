@@ -27,9 +27,21 @@ export function createAuth({ config, sessions }) {
     return discovered;
   }
 
+  // If Authentik is down, the hub stays up and tells the user instead of erroring.
+  async function clientOrRedirect(res) {
+    try {
+      return await getClient();
+    } catch (err) {
+      console.warn("Authentik unreachable:", err.code || err.name, err.message);
+      res.redirect(303, "/login?error=unavailable");
+      return null;
+    }
+  }
+
   async function login(req, res) {
     if (!config.oidc) return res.redirect(303, "/login?error=notconfigured");
-    const client = await getClient();
+    const client = await clientOrRedirect(res);
+    if (!client) return;
     const pkceVerifier = oidc.randomPKCECodeVerifier();
     const state = oidc.randomState();
     const nonce = oidc.randomNonce();
@@ -52,7 +64,8 @@ export function createAuth({ config, sessions }) {
     const pending = sessions.get(req)?.pending;
     if (!pending) return res.redirect(303, "/login?error=expired");
 
-    const client = await getClient();
+    const client = await clientOrRedirect(res);
+    if (!client) return;
     let tokens;
     try {
       tokens = await oidc.authorizationCodeGrant(client, new URL(req.originalUrl, config.publicUrl), {
