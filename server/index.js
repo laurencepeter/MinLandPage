@@ -398,5 +398,5 @@ console.log(fs.existsSync(webIndex) && fs.existsSync(path.join(webDir, "main.dar
 
 app.listen(config.port, () => {
   const where = config.setupMode ? "SETUP MODE (no public URL yet)" : `public URL ${config.publicUrl.href} (from ${config.publicUrlSource ?? "default"})`;
-  console.log(`Systems Hub listening on :${config.port} — ${where}${bearer ? " — mobile tokens enabled" : ""}`);
+  console.log(`RDLG Hub listening on :${config.port} — ${where}${bearer ? " — mobile tokens enabled" : ""}`);
 });

@@ -1,4 +1,4 @@
-# Systems Hub — handoff (copy & send)
+# RDLG Hub — handoff (copy & send)
 
 Replace `hub.example.gov`, `auth.example.gov` and `gov.ministry.hub` with real values.
 
@@ -28,8 +28,8 @@ STACK
 AUTHENTIK — 2 providers (Applications > Create with Provider > OAuth2/OpenID)
 =====================================================================
 
-[1] WEB — "Systems Hub"                      (needed now)
-  Slug:                 systems-hub
+[1] WEB — "RDLG Hub"                      (needed now)
+  Slug:                 rdlg-hub
   Launch URL:           https://hub.example.gov
   Authorization flow:   default-provider-authorization-implicit-consent
   Client type:          Confidential
@@ -38,8 +38,8 @@ AUTHENTIK — 2 providers (Applications > Create with Provider > OAuth2/OpenID)
   Scopes:               openid, email, profile   (profile must include "groups")
   Include claims in id_token: ON
 
-[2] ANDROID — "Systems Hub Android"          (when we test the app)
-  Slug:                 systems-hub-android
+[2] ANDROID — "RDLG Hub Android"          (when we test the app)
+  Slug:                 rdlg-hub-android
   Authorization flow:   default-provider-authorization-implicit-consent
   Client type:          Public  (no secret; PKCE)
   Redirect URI:         gov.ministry.hub:/oauth2redirect          (Strict, lowercase)
@@ -68,11 +68,11 @@ COOLIFY
   Health check:        built into the image (GET /healthz)
   Environment variables:
     PUBLIC_URL             = https://hub.example.gov
-    OIDC_ISSUER            = https://auth.example.gov/application/o/systems-hub/
+    OIDC_ISSUER            = https://auth.example.gov/application/o/rdlg-hub/
     OIDC_CLIENT_ID         = <web client id>
     OIDC_CLIENT_SECRET     = <web client secret>        (mark as Secret)
     ADMIN_GROUP            = authentik Admins
-    MOBILE_OIDC_ISSUER     = https://auth.example.gov/application/o/systems-hub-android/
+    MOBILE_OIDC_ISSUER     = https://auth.example.gov/application/o/rdlg-hub-android/
     MOBILE_OIDC_CLIENT_ID  = <android client id>
 
 =====================================================================
@@ -98,7 +98,7 @@ EVERY OTHER SERVICE — one login, per-app permissions
      Nextcloud (user_oidc), Moodle (OAuth 2 services), NetBox (social auth),
      MeshCentral (authStrategies.oidc), GLPI (SSO plugin), Oracle APEX
      (Social Sign-In). Switch apps to SSO-only/auto-redirect where possible.
-  - Systems Hub: NO gate (it enforces Authentik itself; a gate would block
+  - RDLG Hub: NO gate (it enforces Authentik itself; a gate would block
     the Android app's API calls).
   - Per-app checklist with paths: docs/AUTHENTIK.md Part G.
 

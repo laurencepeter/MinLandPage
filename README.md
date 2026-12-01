@@ -1,4 +1,4 @@
-# Systems Hub
+# RDLG Hub
 
 One sign-in (Authentik SSO) to every service a user is allowed to use — on **Android** and the **web**.
 
@@ -26,7 +26,7 @@ No Redis, no separate database server, no external CDNs.
 
 ```
  Android app ──(Bearer token)──┐
-                               ├─► Nginx Proxy Manager ─► Systems Hub container :3000 ─► /data (SQLite)
+                               ├─► Nginx Proxy Manager ─► RDLG Hub container :3000 ─► /data (SQLite)
  Browser ─────(session cookie)─┘          │                    │
                                           └──► Authentik ◄─────┘  OIDC (code + PKCE)
 ```
@@ -64,7 +64,7 @@ The hub starts without the Authentik values (sign-in shows "not set up yet"), so
 
 ## Android app
 
-Built by GitHub Actions (**Actions → Build & test → artifact `systems-hub-android`**). Before building, set repository **Variables**:
+Built by GitHub Actions (**Actions → Build & test → artifact `rdlg-hub-android`**). Before building, set repository **Variables**:
 
 | Variable | Example |
 |---|---|

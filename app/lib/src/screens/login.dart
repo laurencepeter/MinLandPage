@@ -48,7 +48,7 @@ class LoginScreen extends StatelessWidget {
                         const SizedBox(height: 14),
                         Semantics(
                           header: true,
-                          child: Text('Systems Hub', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: c.text)),
+                          child: Text('RDLG Hub', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: c.text)),
                         ),
                         const SizedBox(height: 6),
                         Text(

@@ -1,5 +1,5 @@
 {
-  "name": "systems-hub",
+  "name": "rdlg-hub",
   "version": "2.0.0",
   "private": true,
   "description": "Self-hosted link dashboard with Authentik SSO and an admin panel",

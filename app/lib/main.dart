@@ -33,7 +33,7 @@ class HubApp extends StatelessWidget {
       child: ListenableBuilder(
         listenable: Listenable.merge([controller, prefs]),
         builder: (context, _) => MaterialApp(
-          title: controller.branding.ministryName.isEmpty ? 'Systems Hub' : 'Systems Hub · ${controller.branding.ministryName}',
+          title: controller.branding.ministryName.isEmpty ? 'RDLG Hub' : 'RDLG Hub · ${controller.branding.ministryName}',
           debugShowCheckedModeBanner: false,
           themeMode: prefs.themeMode,
           theme: buildTheme(Brightness.light, prefs),

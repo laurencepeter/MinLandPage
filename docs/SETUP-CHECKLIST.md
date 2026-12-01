@@ -24,19 +24,19 @@ Tick each box as you go. Replace `hub.example.gov`, `auth.example.gov` and `gov.
 | ☐ | Create / check | Value to enter |
 |---|---|---|
 | ☐ | LDAP Source: **Sync users** + **Sync groups** on | — |
-| ☐ | Web provider + application, slug `systems-hub` | Redirect URI: `https://hub.example.gov/auth/callback` · Confidential · signing key set · scopes `openid email profile` |
-| ☐ | Android provider + application, slug `systems-hub-android` | Redirect URI: `gov.ministry.hub:/oauth2redirect` · Public · **same signing key** · scopes `openid email profile offline_access` |
+| ☐ | Web provider + application, slug `rdlg-hub` | Redirect URI: `https://hub.example.gov/auth/callback` · Confidential · signing key set · scopes `openid email profile` |
+| ☐ | Android provider + application, slug `rdlg-hub-android` | Redirect URI: `gov.ministry.hub:/oauth2redirect` · Public · **same signing key** · scopes `openid email profile offline_access` |
 | ☐ | Bind allowed AD groups to both applications | Admin + audience groups |
 
 **Copy these out of Authentik** (Applications → Providers → click the provider):
 
 | ☐ | Value | Where exactly | Goes to |
 |---|---|---|---|
-| ☐ | Web **Issuer** | *Systems Hub* provider → **OpenID Configuration Issuer** | Coolify `OIDC_ISSUER` |
-| ☐ | Web **Client ID** | *Systems Hub* provider → **Client ID** | Coolify `OIDC_CLIENT_ID` |
-| ☐ | Web **Client Secret** 🔒 | *Systems Hub* provider → **Edit** → **Client Secret** | Coolify `OIDC_CLIENT_SECRET` |
-| ☐ | Android **Issuer** | *Systems Hub Android* provider → **OpenID Configuration Issuer** | Coolify `MOBILE_OIDC_ISSUER` |
-| ☐ | Android **Client ID** | *Systems Hub Android* provider → **Client ID** | Coolify `MOBILE_OIDC_CLIENT_ID` |
+| ☐ | Web **Issuer** | *RDLG Hub* provider → **OpenID Configuration Issuer** | Coolify `OIDC_ISSUER` |
+| ☐ | Web **Client ID** | *RDLG Hub* provider → **Client ID** | Coolify `OIDC_CLIENT_ID` |
+| ☐ | Web **Client Secret** 🔒 | *RDLG Hub* provider → **Edit** → **Client Secret** | Coolify `OIDC_CLIENT_SECRET` |
+| ☐ | Android **Issuer** | *RDLG Hub Android* provider → **OpenID Configuration Issuer** | Coolify `MOBILE_OIDC_ISSUER` |
+| ☐ | Android **Client ID** | *RDLG Hub Android* provider → **Client ID** | Coolify `MOBILE_OIDC_CLIENT_ID` |
 
 🔒 = secret. Share through a password manager only — never email or chat.
 
@@ -73,11 +73,11 @@ Alternative (Dockerfile build pack): Ports Exposes `3000`, Persistent Storage at
 | ☐ | Variable | Required | Where to get it | Example |
 |---|---|---|---|---|
 | ☐ | `PUBLIC_URL` | Yes | Your hub domain (step 1) | `https://hub.example.gov` |
-| ☐ | `OIDC_ISSUER` | Yes (for sign-in) | Authentik → web provider → Issuer | `https://auth.example.gov/application/o/systems-hub/` |
+| ☐ | `OIDC_ISSUER` | Yes (for sign-in) | Authentik → web provider → Issuer | `https://auth.example.gov/application/o/rdlg-hub/` |
 | ☐ | `OIDC_CLIENT_ID` | Yes (for sign-in) | Authentik → web provider → Client ID | `aB3x…` |
 | ☐ | `OIDC_CLIENT_SECRET` 🔒 | Yes (for sign-in) | Authentik → web provider → Edit → Client Secret · tick **Is Secret** in Coolify | `…` |
 | ☐ | `ADMIN_GROUP` | Yes | AD group name, exactly as in Authentik → Directory → Groups | `Hub-Admins` |
-| ☐ | `MOBILE_OIDC_ISSUER` | For Android | Authentik → Android provider → Issuer | `https://auth.example.gov/application/o/systems-hub-android/` |
+| ☐ | `MOBILE_OIDC_ISSUER` | For Android | Authentik → Android provider → Issuer | `https://auth.example.gov/application/o/rdlg-hub-android/` |
 | ☐ | `MOBILE_OIDC_CLIENT_ID` | For Android | Authentik → Android provider → Client ID | `xY9k…` |
 | ☐ | `SESSION_TTL_HOURS` | No (default 8) | Your policy | `8` |
 | ☐ | `STATUS_INTERVAL_SECONDS` | No (default 60) | How often service status is checked; `0` turns checks off | `60` |

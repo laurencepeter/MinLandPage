@@ -34,7 +34,7 @@ export function createStatusChecker({ db, config }) {
         method: "GET",
         redirect: "manual",
         signal: AbortSignal.timeout(TIMEOUT_MS),
-        headers: { "User-Agent": "SystemsHub-StatusCheck/1.0", Accept: "text/html" },
+        headers: { "User-Agent": "RDLG-Hub-StatusCheck/1.0", Accept: "text/html" },
       });
       res.body?.cancel().catch(() => {});
       r.httpStatus = res.status;

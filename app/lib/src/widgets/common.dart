@@ -234,12 +234,12 @@ class TopBar extends StatelessWidget {
       child: Row(
         children: [
           Semantics(
-            label: 'Systems Hub',
+            label: 'RDLG Hub',
             header: true,
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               const HubLogo(),
               const SizedBox(width: 10),
-              ExcludeSemantics(child: Text('Systems Hub', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 18, color: c.text))),
+              ExcludeSemantics(child: Text('RDLG Hub', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 18, color: c.text))),
             ]),
           ),
           if ((b.logo || b.ministryName.isNotEmpty) && width >= 480) ...[

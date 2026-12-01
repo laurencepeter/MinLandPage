@@ -91,7 +91,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: systems-hub-android
+          name: rdlg-hub-android
           path: app/build/app/outputs/flutter-apk/app-release.apk
           retention-days: 14
 

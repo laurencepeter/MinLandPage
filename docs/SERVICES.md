@@ -2,18 +2,18 @@
 
 One service at a time. Each section lists: what we receive from the Authentik admin (see `AUTHENTIK-REQUEST.md`), then what **we** set in Coolify / NPM / the app, then how to test.
 
-Status: **Round 1** — Systems Hub · Nextcloud · Printer Logs.
+Status: **Round 1** — RDLG Hub · Nextcloud · Printer Logs.
 
 ---
 
-## Systems Hub
+## RDLG Hub
 
-**Coolify → Systems Hub resource → Environment Variables** (then Redeploy):
+**Coolify → RDLG Hub resource → Environment Variables** (then Redeploy):
 
 ```env
 PUBLIC_URL=https://hub.example.gov
 ADMIN_GROUP=Hub-Admins
-OIDC_ISSUER=https://auth.example.gov/application/o/systems-hub/
+OIDC_ISSUER=https://auth.example.gov/application/o/rdlg-hub/
 OIDC_CLIENT_ID=<from Authentik>
 OIDC_CLIENT_SECRET=<from Authentik — mark as secret>
 ```

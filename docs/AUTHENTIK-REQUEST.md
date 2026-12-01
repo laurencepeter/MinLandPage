@@ -2,7 +2,7 @@
 
 **Goal:** staff sign in **once** with their AD email + password. After that, every service lets them straight in **if their AD group is allowed**, and blocks them if not. This applies whether they open a service from the hub or type its address directly.
 
-**How:** in Authentik, **each service is its own Application ("project")** with its own provider and its own allowed AD groups. We'll connect services one at a time. **Round 1 = three services:** Systems Hub, Nextcloud, Printer Logs.
+**How:** in Authentik, **each service is its own Application ("project")** with its own provider and its own allowed AD groups. We'll connect services one at a time. **Round 1 = three services:** RDLG Hub, Nextcloud, Printer Logs.
 
 Placeholders — replace with our real values:
 `auth.example.gov` (Authentik) · `hub.example.gov` · `cloud.example.gov` (Nextcloud) · `printerlogs.example.gov`
@@ -28,13 +28,13 @@ Groups I expect (rename to match AD):
 
 ---
 
-## 1. Systems Hub
+## 1. RDLG Hub
 
 **Create:** Applications → **Create with Provider**
 
 | Setting | Value |
 |---|---|
-| Application name / slug | `Systems Hub` / `systems-hub` |
+| Application name / slug | `RDLG Hub` / `rdlg-hub` |
 | Launch URL | `https://hub.example.gov` |
 | Provider type | **OAuth2/OpenID Provider** |
 | Authorization flow | `default-provider-authorization-implicit-consent` |
@@ -104,10 +104,10 @@ Then: **Applications → Outposts → authentik Embedded Outpost → add "Printe
 | Service | Values |
 |---|---|
 | All | Exact AD group names (admin + per service) |
-| Systems Hub | Issuer · Client ID · Client Secret 🔒 |
+| RDLG Hub | Issuer · Client ID · Client Secret 🔒 |
 | Nextcloud | Issuer · Client ID · Client Secret 🔒 · how users log in today |
 | Printer Logs | NPM snippet · Authentik internal address for NPM |
 
 🔒 Send secrets through our password manager only — not email or chat.
 
-Coming later, one at a time: Systems Hub Android app, Moodle, NetBox, MeshCentral, GLPI, Oracle APEX, TriniHub, ICT Equipment Tracker, Xiao. Same pattern: one Application per service + AD group bindings.
+Coming later, one at a time: RDLG Hub Android app, Moodle, NetBox, MeshCentral, GLPI, Oracle APEX, TriniHub, ICT Equipment Tracker, Xiao. Same pattern: one Application per service + AD group bindings.

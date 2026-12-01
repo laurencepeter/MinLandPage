@@ -1,4 +1,4 @@
-# Systems Hub — Docker Compose (Coolify: Build Pack "Docker Compose").
+# RDLG Hub — Docker Compose (Coolify: Build Pack "Docker Compose").
 # Coolify lists every ${VARIABLE} below in its Environment Variables screen.
 # Empty values are fine at first: the hub starts in setup mode and the sign-in page shows what's missing.
 
@@ -15,7 +15,7 @@ services:
     environment:
       # --- Required for sign-in (values from the Authentik admin) ---
       PUBLIC_URL: ${PUBLIC_URL:-}                     # https://hub.example.gov
-      OIDC_ISSUER: ${OIDC_ISSUER:-}                   # https://auth.example.gov/application/o/systems-hub/
+      OIDC_ISSUER: ${OIDC_ISSUER:-}                   # https://auth.example.gov/application/o/rdlg-hub/
       OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:-}
       OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-}     # mark as secret/locked in Coolify
       ADMIN_GROUP: ${ADMIN_GROUP:-authentik Admins}   # AD group for the Admin area
