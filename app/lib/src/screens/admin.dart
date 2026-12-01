@@ -9,6 +9,7 @@ import '../models.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/net_image.dart';
+import '../widgets/status.dart';
 
 const _maxUpload = 1024 * 1024;
 
@@ -151,6 +152,12 @@ class _LinksTab extends StatelessWidget {
     final children = <Widget>[
       Row(children: [
         Expanded(child: Text('${data.links.length} links', style: TextStyle(color: c.muted))),
+        OutlinedButton.icon(
+          onPressed: () => run(() => api.post('/api/admin/status/check'), 'Status updated'),
+          icon: const Icon(Icons.refresh),
+          label: const Text('Check now'),
+        ),
+        const SizedBox(width: 8),
         FilledButton.icon(
           onPressed: () async {
             if (await openLinkForm(context, data) == true) await run(() async {}, 'Link added');
@@ -177,6 +184,8 @@ class _LinksTab extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(l.url, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: c.muted, fontSize: 12, fontFamily: 'monospace')),
+                    const SizedBox(height: 4),
+                    Semantics(label: statusText(l.status, admin: true), child: StatusRow(status: l.status, admin: true)),
                     const SizedBox(height: 4),
                     Wrap(spacing: 4, runSpacing: 4, children: [
                       if (l.groups.isEmpty) _Chip('Everyone', color: c.ok) else for (final g in l.groups) _Chip(g),
@@ -260,6 +269,7 @@ class _LinkFormState extends State<LinkForm> {
   final _newCategory = TextEditingController();
   late int? _category = widget.link?.categoryId;
   late String _icon = widget.link?.icon ?? '';
+  late bool _ssoInApp = widget.link?.ssoInApp ?? false;
   late final List<UploadedImage> _images = [...widget.data.images];
   bool _saving = false;
 
@@ -281,6 +291,7 @@ class _LinkFormState extends State<LinkForm> {
       'icon': _icon,
       'groups': _groups.text.split(',').map((s) => s.trim()).where((s) => s.isNotEmpty).toList(),
       'sort': _sort.text.trim(),
+      'ssoInApp': _ssoInApp,
       if (_category == _newCat) 'newCategory': _newCategory.text else 'categoryId': _category,
     };
     setState(() => _saving = true);
@@ -442,7 +453,18 @@ class _LinkFormState extends State<LinkForm> {
               padding: const EdgeInsets.only(top: 6),
               child: Text('Comma-separated Authentik group names. Empty = everyone.', style: TextStyle(color: c.muted, fontSize: 13)),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 8),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              value: _ssoInApp,
+              onChanged: (v) => setState(() => _ssoInApp = v),
+              title: const Text('Signs in with Authentik inside the app', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+              subtitle: Text(
+                'Turn on for apps with a "Log in with Authentik" button (e.g. Nextcloud). Apps behind the Authentik gate are detected automatically.',
+                style: TextStyle(color: c.muted, fontSize: 13),
+              ),
+            ),
+            const SizedBox(height: 8),
             label('Order'),
             SizedBox(
               width: 140,

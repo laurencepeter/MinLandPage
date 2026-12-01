@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -8,6 +10,7 @@ import '../models.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/net_image.dart';
+import '../widgets/status.dart';
 import 'admin.dart';
 
 /// Signed-in shell: top bar + dashboard, with Admin for admins
@@ -70,9 +73,20 @@ class _DashboardViewState extends State<DashboardView> {
   final _search = TextEditingController();
   final _searchFocus = FocusNode();
   String _q = '';
+  Timer? _poll;
+
+  @override
+  void initState() {
+    super.initState();
+    // Keep service status fresh while the dashboard is open.
+    _poll = Timer.periodic(const Duration(seconds: 60), (_) {
+      if (mounted) AppScope.of(context).refreshLinks().catchError((_) {});
+    });
+  }
 
   @override
   void dispose() {
+    _poll?.cancel();
     _search.dispose();
     _searchFocus.dispose();
     super.dispose();
@@ -266,6 +280,8 @@ class _LinkCardState extends State<LinkCard> {
               else ...[
                 if (l.description.isNotEmpty) Text(l.description, style: TextStyle(color: c.muted, fontSize: 14)),
                 Text(l.host, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: c.muted, fontSize: 12, fontFamily: 'monospace')),
+                const SizedBox(height: 6),
+                StatusRow(status: l.status),
               ],
             ],
           ),
@@ -299,7 +315,7 @@ class _LinkCardState extends State<LinkCard> {
     return Semantics(
       link: true,
       linkUrl: Uri.tryParse(l.url),
-      label: 'Open ${l.name}${l.description.isEmpty ? '' : ', ${l.description}'}',
+      label: 'Open ${l.name}${l.description.isEmpty ? '' : ', ${l.description}'}. ${statusText(l.status)}',
       excludeSemantics: true,
       child: Material(
         type: MaterialType.transparency,

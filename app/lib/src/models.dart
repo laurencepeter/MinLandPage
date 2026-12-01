@@ -28,6 +28,31 @@ class Category {
   final int sort;
 }
 
+/// Result of the server's periodic check of a service.
+class LinkStatus {
+  LinkStatus({required this.online, required this.protection, this.httpStatus, this.error, this.latencyMs, this.checkedAt});
+  factory LinkStatus.fromJson(Map<String, dynamic> j) => LinkStatus(
+        online: j['online'] == true,
+        // Admin payload has `protection`; user payload only a `protected` flag.
+        protection: j['protection'] as String? ?? (j['protected'] == true ? 'protected' : 'unknown'),
+        httpStatus: j['httpStatus'] as int?,
+        error: j['error'] as String?,
+        latencyMs: j['latencyMs'] as int?,
+        checkedAt: j['checkedAt'] as int?,
+      );
+
+  final bool online;
+  /// authentik (gate detected) · in-app (app signs in with Authentik) · protected · unprotected · unknown
+  final String protection;
+  final int? httpStatus;
+  final String? error;
+  final int? latencyMs;
+  final int? checkedAt;
+
+  bool get isProtected => protection == 'authentik' || protection == 'in-app' || protection == 'protected';
+  bool get isUnprotected => protection == 'unprotected';
+}
+
 class HubLink {
   HubLink({
     required this.id,
@@ -39,6 +64,8 @@ class HubLink {
     required this.groups,
     required this.sort,
     required this.locked,
+    this.ssoInApp = false,
+    this.status,
   });
   factory HubLink.fromJson(Map<String, dynamic> j) => HubLink(
         id: _int(j['id']),
@@ -50,6 +77,8 @@ class HubLink {
         groups: _strings(j['groups']),
         sort: _int(j['sort']),
         locked: j['locked'] == true,
+        ssoInApp: j['ssoInApp'] == true,
+        status: j['status'] is Map ? LinkStatus.fromJson((j['status'] as Map).cast<String, dynamic>()) : null,
       );
 
   final int id;
@@ -61,6 +90,8 @@ class HubLink {
   final List<String> groups;
   final int sort;
   final bool locked;
+  final bool ssoInApp;
+  final LinkStatus? status;
 
   String get host => Uri.tryParse(url)?.host ?? '';
 }

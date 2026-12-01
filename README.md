@@ -5,6 +5,7 @@ One sign-in (Authentik SSO) to every service a user is allowed to use — on **A
 - Users sign in once with Authentik and see the services their **Authentik groups** allow (others hidden, or shown greyed out without their URL).
 - **Admin area** (Authentik admin group only): add/edit/delete links, inline new categories, built-in or uploaded icons, Ministry branding (name, logo, coat of arms), visibility settings.
 - **Accessibility built in:** light/dark/system theme, text size up to 150 %, high contrast, extra text spacing, underlined links, large focus outline, reduced motion; full screen-reader labels and keyboard support. Font: Atkinson Hyperlegible.
+- **Live service status:** each link shows a glowing green **Online** dot (red when offline) and an **Authentik** shield when the service is protected by Authentik; admins also see **Not protected** warnings and can **Check now**.
 - **Mobile-first** layout; the same Flutter code runs as the website (for testing and desktop use) and the Android app.
 
 ## Stack

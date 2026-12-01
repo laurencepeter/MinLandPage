@@ -52,9 +52,11 @@ Redeploy. If your Nextcloud uses another image (e.g. linuxserver), set the same 
 | Display name / Email mapping | `name` / `email` |
 | Groups mapping (optional) | `groups` — enable group provisioning only if you want AD groups as Nextcloud groups |
 
-**4. Test** in a private window: Nextcloud login page → **Log in with Authentik** → (already signed in to Authentik? straight in). Check the user lands in their **existing** account with their files.
+**4. In the hub:** Admin → Links → edit Nextcloud → set the real URL and turn on **"Signs in with Authentik inside the app"** (Nextcloud uses its own Authentik button, so the hub can't detect it automatically).
 
-**5. Optional, after it works — Authentik only:** `occ config:app:set --value=0 user_oidc allow_multiple_user_backends` sends users straight to Authentik. Keep an admin escape hatch: `https://cloud.example.gov/login?direct=1` still shows the local login.
+**5. Test** in a private window: Nextcloud login page → **Log in with Authentik** → (already signed in to Authentik? straight in). Check the user lands in their **existing** account with their files.
+
+**6. Optional, after it works — Authentik only:** `occ config:app:set --value=0 user_oidc allow_multiple_user_backends` sends users straight to Authentik. Keep an admin escape hatch: `https://cloud.example.gov/login?direct=1` still shows the local login.
 
 **Round 2 (later):** forward-auth gate in front of Nextcloud, leaving sync paths open (`/remote.php`, `/ocs/`, `/status.php`, `/.well-known/caldav|carddav`, `/index.php/login/v2/poll`) — test desktop and phone clients after.
 
@@ -69,6 +71,7 @@ Redeploy. If your Nextcloud uses another image (e.g. linuxserver), set the same 
 3. **Coolify:** no environment changes for step 1.
 
 **Test:**
+- Hub → Admin → Links → Printer Logs → set the real URL → **Check now**: it should show **Online** + **Authentik** shield (detected automatically). **Not protected** means the gate isn't active yet.
 - Private window → `https://printerlogs.example.gov` → **Authentik login** appears.
 - Signed in, in `ICT-Staff` → Printer Logs loads (its own Supabase login may still appear — expected for now).
 - Signed in, **not** in `ICT-Staff` → Authentik "Access denied".

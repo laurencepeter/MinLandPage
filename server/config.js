@@ -34,6 +34,9 @@ export const config = {
   sessionTtlMs: (Number(env.SESSION_TTL_HOURS) || 8) * 3600_000,
   adminGroup: env.ADMIN_GROUP?.trim() || "authentik Admins",
   webDir: path.resolve(env.WEB_DIR || "./app/build/web"),
+  // Service status checks (0 disables). AUTHENTIK_URL defaults to the OIDC issuer's origin.
+  statusIntervalMs: Math.max(0, Number(env.STATUS_INTERVAL_SECONDS ?? 60)) * 1000,
+  authentikUrl: env.AUTHENTIK_URL?.trim() || null,
   oidcMissing,
   oidc: oidcMissing.length
     ? null

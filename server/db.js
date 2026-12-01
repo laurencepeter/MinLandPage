@@ -44,6 +44,10 @@ export function openDb(dataDir) {
     );
   `);
 
+  // Migrations
+  const linkCols = db.prepare("PRAGMA table_info(links)").all().map((c) => c.name);
+  if (!linkCols.includes("sso_in_app")) db.exec("ALTER TABLE links ADD COLUMN sso_in_app INTEGER NOT NULL DEFAULT 0");
+
   seed(db);
   return db;
 }

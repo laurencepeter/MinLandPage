@@ -7,6 +7,7 @@ import { openDb } from "./db.js";
 import { createSessions } from "./session.js";
 import { createAuth } from "./auth.js";
 import { createBearerAuth } from "./bearer.js";
+import { createStatusChecker, publicStatus } from "./status.js";
 import { HttpError, str, int, httpUrl, groupList, sniffImage } from "./validate.js";
 
 const root = path.dirname(fileURLToPath(import.meta.url));
@@ -18,6 +19,7 @@ const db = openDb(config.dataDir);
 const sessions = createSessions(db, { ttlMs: config.sessionTtlMs, secure: config.secureCookies });
 const auth = createAuth({ config, sessions });
 const bearer = createBearerAuth(config);
+const statusChecker = createStatusChecker({ db, config });
 
 const app = express();
 app.disable("x-powered-by");
@@ -119,6 +121,7 @@ const rowToLink = (r) => ({
   icon: r.icon,
   groups: JSON.parse(r.groups),
   sort: r.sort,
+  ssoInApp: !!r.sso_in_app,
 });
 
 const q = {
@@ -172,7 +175,7 @@ app.get("/api/links", requireUser, (req, res) => {
   const links = [];
   for (const l of q.links.all().map(rowToLink)) {
     const allowed = req.user.isAdmin || l.groups.length === 0 || l.groups.some((g) => mine.has(g));
-    if (allowed) links.push({ ...l, groups: undefined });
+    if (allowed) links.push({ ...l, groups: undefined, ssoInApp: undefined, status: publicStatus(statusChecker.get(l.id)) });
     // Locked entries never include the URL, description or group names — only what's needed to grey them out.
     else if (showLocked) links.push({ id: l.id, name: l.name, categoryId: l.categoryId, icon: l.icon, sort: l.sort, locked: true });
   }
@@ -198,7 +201,7 @@ admin.use(requireUser, requireAdmin);
 
 admin.get("/data", (req, res) => {
   res.json({
-    links: q.links.all().map(rowToLink),
+    links: q.links.all().map((r) => ({ ...rowToLink(r), status: statusChecker.get(r.id) })),
     categories: q.categories.all(),
     icons: q.icons.all(),
     builtinIcons,
@@ -224,6 +227,11 @@ admin.put("/branding", express.json({ limit: "4kb" }), (req, res) => {
   };
   setSetting("branding", next);
   res.json(next);
+});
+
+admin.post("/status/check", async (req, res) => {
+  await statusChecker.checkAll();
+  res.json({ checkedAt: Date.now() });
 });
 
 admin.put("/settings", express.json({ limit: "4kb" }), (req, res) => {
@@ -262,6 +270,7 @@ function linkFields(body) {
     icon: resolveIcon(body.icon),
     groups: JSON.stringify(groupList(body.groups)),
     sort: int(body.sort, "Sort order"),
+    ssoInApp: body.ssoInApp === true ? 1 : 0,
   };
 }
 
@@ -270,9 +279,10 @@ admin.post("/links", express.json({ limit: "16kb" }), (req, res) => {
     const f = linkFields(req.body ?? {});
     const categoryId = resolveCategory(req.body ?? {});
     return db
-      .prepare("INSERT INTO links (name, description, url, category_id, icon, groups, sort, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
-      .run(f.name, f.description, f.url, categoryId, f.icon, f.groups, f.sort, Date.now()).lastInsertRowid;
+      .prepare("INSERT INTO links (name, description, url, category_id, icon, groups, sort, sso_in_app, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
+      .run(f.name, f.description, f.url, categoryId, f.icon, f.groups, f.sort, f.ssoInApp, Date.now()).lastInsertRowid;
   })();
+  statusChecker.checkLink(id);
   res.status(201).json(rowToLink(q.link.get(id)));
 });
 
@@ -282,15 +292,18 @@ admin.put("/links/:id", express.json({ limit: "16kb" }), (req, res) => {
   db.transaction(() => {
     const f = linkFields(req.body ?? {});
     const categoryId = resolveCategory(req.body ?? {});
-    db.prepare("UPDATE links SET name=?, description=?, url=?, category_id=?, icon=?, groups=?, sort=?, updated_at=? WHERE id=?")
-      .run(f.name, f.description, f.url, categoryId, f.icon, f.groups, f.sort, Date.now(), id);
+    db.prepare("UPDATE links SET name=?, description=?, url=?, category_id=?, icon=?, groups=?, sort=?, sso_in_app=?, updated_at=? WHERE id=?")
+      .run(f.name, f.description, f.url, categoryId, f.icon, f.groups, f.sort, f.ssoInApp, Date.now(), id);
   })();
+  statusChecker.checkLink(id);
   res.json(rowToLink(q.link.get(id)));
 });
 
 admin.delete("/links/:id", (req, res) => {
-  const info = db.prepare("DELETE FROM links WHERE id = ?").run(int(req.params.id, "id", { min: 1 }));
+  const linkId = int(req.params.id, "id", { min: 1 });
+  const info = db.prepare("DELETE FROM links WHERE id = ?").run(linkId);
   if (!info.changes) throw new HttpError(404, "Link not found");
+  statusChecker.forget(linkId);
   res.status(204).end();
 });
 
@@ -374,6 +387,8 @@ app.use((err, req, res, next) => {
 if (config.oidcMissing.length) {
   console.warn(`WARNING: web sign-in disabled until these are set: ${config.oidcMissing.join(", ")}`);
 }
+
+statusChecker.start();
 
 app.listen(config.port, () => {
   console.log(`Systems Hub listening on :${config.port} — public URL ${config.publicUrl.href}${bearer ? " — mobile tokens enabled" : ""}`);

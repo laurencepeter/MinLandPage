@@ -78,6 +78,8 @@ Tick each box as you go. Replace `hub.example.gov`, `auth.example.gov` and `gov.
 | ☐ | `MOBILE_OIDC_ISSUER` | For Android | Authentik → Android provider → Issuer | `https://auth.example.gov/application/o/systems-hub-android/` |
 | ☐ | `MOBILE_OIDC_CLIENT_ID` | For Android | Authentik → Android provider → Client ID | `xY9k…` |
 | ☐ | `SESSION_TTL_HOURS` | No (default 8) | Your policy | `8` |
+| ☐ | `STATUS_INTERVAL_SECONDS` | No (default 60) | How often service status is checked; `0` turns checks off | `60` |
+| ☐ | `AUTHENTIK_URL` | No | Only if Authentik's domain differs from the `OIDC_ISSUER` domain | `https://auth.example.gov` |
 
 Only `PUBLIC_URL` is needed for the container to start; without the three `OIDC_*` values the hub runs but shows "Sign-in isn't set up yet".
 
@@ -143,3 +145,5 @@ Without signing secrets the APK is signed with debug keys — fine for testing o
 | ☐ | Sign in as a non-admin | Only their links, no Admin tab |
 | ☐ | Android: install APK from Actions → sign in | Same links as the web |
 | ☐ | From a LAN machine: `curl http://<coolify-vm-ip>:3000` | Refused / times out (firewall) |
+| ☐ | Dashboard status | Live services show a green **Online** dot; gated ones also show the **Authentik** shield |
+| ☐ | Admin → Links | Any **Not protected** warning = that service still opens without Authentik |
