@@ -391,6 +391,11 @@ if (config.setupIssues.length) {
 
 statusChecker.start();
 
+const webIndex = path.join(webDir, "index.html");
+console.log(fs.existsSync(webIndex) && fs.existsSync(path.join(webDir, "main.dart.js"))
+  ? `Web app: found (${webDir})`
+  : `WARNING: Web app files missing in ${webDir} — the page will not load. Rebuild the image.`);
+
 app.listen(config.port, () => {
   const where = config.setupMode ? "SETUP MODE (no public URL yet)" : `public URL ${config.publicUrl.href} (from ${config.publicUrlSource ?? "default"})`;
   console.log(`Systems Hub listening on :${config.port} — ${where}${bearer ? " — mobile tokens enabled" : ""}`);
