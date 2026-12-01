@@ -3,29 +3,54 @@ import path from "node:path";
 const env = process.env;
 const isProd = env.NODE_ENV === "production";
 
-function required(name) {
-  const v = env[name]?.trim();
-  if (!v) throw new Error(`Missing required environment variable ${name}`);
-  return v;
-}
-
-const publicUrl = new URL(env.PUBLIC_URL?.trim() || (isProd ? required("PUBLIC_URL") : "http://localhost:3000"));
 const allowInsecure = env.OIDC_ALLOW_INSECURE === "1";
-
 if (allowInsecure && isProd) {
   throw new Error("OIDC_ALLOW_INSECURE=1 is for local testing only and is refused when NODE_ENV=production");
 }
-if (isProd && publicUrl.protocol !== "https:") {
-  throw new Error("PUBLIC_URL must be https:// in production");
+
+// Problems that disable sign-in but never stop the server, so the container stays healthy
+// and the sign-in page can say exactly what's missing.
+const setupIssues = [];
+
+// PUBLIC_URL: explicit setting, else the https domain assigned to this app in Coolify (COOLIFY_URL/COOLIFY_FQDN).
+function resolvePublicUrl() {
+  const explicit = env.PUBLIC_URL?.trim();
+  if (explicit) return { value: explicit, source: "PUBLIC_URL" };
+  const fromCoolify = [env.COOLIFY_URL, env.COOLIFY_FQDN]
+    .flatMap((v) => (v || "").split(","))
+    .map((v) => v.trim())
+    .filter(Boolean)
+    .map((v) => (/^https?:\/\//.test(v) ? v : `https://${v}`))
+    .find((v) => v.startsWith("https://") && !/\.sslip\.io(?::|\/|$)/.test(v)); // ignore Coolify's auto test domains
+  if (fromCoolify) return { value: fromCoolify, source: "Coolify domain" };
+  return { value: null, source: null };
 }
+
+const resolved = resolvePublicUrl();
+let publicUrl;
+try {
+  publicUrl = resolved.value ? new URL(resolved.value) : null;
+} catch {
+  setupIssues.push("PUBLIC_URL is not a valid URL");
+}
+if (!publicUrl && isProd && !setupIssues.length) setupIssues.push("PUBLIC_URL is not set");
+if (publicUrl && isProd && publicUrl.protocol !== "https:") {
+  setupIssues.push("PUBLIC_URL must start with https://");
+}
+const setupMode = isProd && setupIssues.length > 0;
+if (!publicUrl || setupMode) publicUrl = new URL(isProd ? "https://setup.invalid" : "http://localhost:3000");
 
 // Web sign-in (Authentik). If any value is missing the hub still starts, so the deployment can be
 // verified first; sign-in then shows "not configured" until the three values are set.
 const oidcVars = ["OIDC_ISSUER", "OIDC_CLIENT_ID", "OIDC_CLIENT_SECRET"];
 const oidcMissing = oidcVars.filter((n) => !env[n]?.trim());
+if (oidcMissing.length) setupIssues.push(`${oidcMissing.join(", ")} not set`);
 
 export const config = {
   isProd,
+  setupMode,
+  setupIssues,
+  publicUrlSource: setupMode ? null : resolved.source,
   port: Number(env.PORT) || 3000,
   publicUrl,
   origin: publicUrl.origin,
@@ -38,7 +63,7 @@ export const config = {
   statusIntervalMs: Math.max(0, Number(env.STATUS_INTERVAL_SECONDS ?? 60)) * 1000,
   authentikUrl: env.AUTHENTIK_URL?.trim() || null,
   oidcMissing,
-  oidc: oidcMissing.length
+  oidc: oidcMissing.length || setupMode
     ? null
     : {
         issuer: new URL(env.OIDC_ISSUER.trim()),
@@ -49,7 +74,7 @@ export const config = {
       },
   // Optional: native mobile app (Authentik public client). Both must be set to enable bearer tokens.
   mobile:
-    env.MOBILE_OIDC_ISSUER?.trim() && env.MOBILE_OIDC_CLIENT_ID?.trim()
+    !setupMode && env.MOBILE_OIDC_ISSUER?.trim() && env.MOBILE_OIDC_CLIENT_ID?.trim()
       ? { issuer: new URL(env.MOBILE_OIDC_ISSUER.trim()), clientId: env.MOBILE_OIDC_CLIENT_ID.trim(), allowInsecure }
       : null,
 };

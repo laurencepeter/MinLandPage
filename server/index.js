@@ -104,7 +104,8 @@ app.post("/auth/logout", auth.logout);
 // Lets the mobile app discover its Authentik client without rebuilding when settings change.
 app.get("/api/config", (req, res) => {
   res.set("Cache-Control", "no-cache");
-  res.json({ mobile: bearer?.publicConfig ?? null });
+  // Setting names only (never values), so the sign-in page can explain what's missing.
+  res.json({ mobile: bearer?.publicConfig ?? null, signIn: !!config.oidc, setupIssues: config.setupIssues });
 });
 
 app.get("/api/me", requireUser, (req, res) => {
@@ -384,12 +385,13 @@ app.use((err, req, res, next) => {
   res.status(status).json({ error: message });
 });
 
-if (config.oidcMissing.length) {
-  console.warn(`WARNING: web sign-in disabled until these are set: ${config.oidcMissing.join(", ")}`);
+if (config.setupIssues.length) {
+  console.warn(`WARNING: sign-in disabled — ${config.setupIssues.join("; ")}. Set them in Coolify → Environment Variables and redeploy.`);
 }
 
 statusChecker.start();
 
 app.listen(config.port, () => {
-  console.log(`Systems Hub listening on :${config.port} — public URL ${config.publicUrl.href}${bearer ? " — mobile tokens enabled" : ""}`);
+  const where = config.setupMode ? "SETUP MODE (no public URL yet)" : `public URL ${config.publicUrl.href} (from ${config.publicUrlSource ?? "default"})`;
+  console.log(`Systems Hub listening on :${config.port} — ${where}${bearer ? " — mobile tokens enabled" : ""}`);
 });

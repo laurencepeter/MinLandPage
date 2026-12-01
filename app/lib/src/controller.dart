@@ -25,6 +25,8 @@ class HubController extends ChangeNotifier {
   LinksData? links;
   String? loginError;
   bool signingIn = false;
+  /// Setting names the server reports as missing (empty when sign-in is configured).
+  List<String> setupIssues = const [];
 
   Future<void> start() async {
     if (kIsWeb) {
@@ -37,6 +39,7 @@ class HubController extends ChangeNotifier {
       };
     }
     await loadBranding();
+    await _loadSetup();
     if (await auth.restore() && await _loadSession()) {
       phase = Phase.signedIn;
     } else {
@@ -50,6 +53,16 @@ class HubController extends ChangeNotifier {
       branding = Branding.fromJson((await api.get('/api/branding')) as Map<String, dynamic>);
     } catch (_) {/* keep defaults */}
     notifyListeners();
+  }
+
+  Future<void> _loadSetup() async {
+    try {
+      final res = await api.get('/api/config', quiet401: true);
+      if (res is Map && res['signIn'] == false && kIsWeb) {
+        setupIssues = (res['setupIssues'] as List? ?? const []).whereType<String>().toList();
+        if (setupIssues.isNotEmpty) loginError = null; // the setup notice explains it
+      }
+    } catch (_) {/* offline: the sign-in attempt will report it */}
   }
 
   Future<bool> _loadSession() async {

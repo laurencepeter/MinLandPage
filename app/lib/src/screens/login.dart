@@ -57,6 +57,37 @@ class LoginScreen extends StatelessWidget {
                           style: TextStyle(color: c.muted, fontSize: 15),
                         ),
                         const SizedBox(height: 22),
+                        if (hc.setupIssues.isNotEmpty) ...[
+                          Semantics(
+                            liveRegion: true,
+                            child: Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.all(14),
+                              decoration: BoxDecoration(
+                                color: c.accent.withValues(alpha: .10),
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(color: c.accent.withValues(alpha: .4)),
+                              ),
+                              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                Row(children: [
+                                  Icon(Icons.settings_outlined, size: 18, color: c.text),
+                                  const SizedBox(width: 6),
+                                  Text('Setup needed', style: TextStyle(fontWeight: FontWeight.w700, color: c.text)),
+                                ]),
+                                const SizedBox(height: 6),
+                                Text('Sign-in is turned off until an administrator sets these in Coolify (Environment Variables), then redeploys:',
+                                    style: TextStyle(color: c.text, fontSize: 14)),
+                                const SizedBox(height: 6),
+                                for (final issue in hc.setupIssues)
+                                  Padding(
+                                    padding: const EdgeInsets.only(top: 2),
+                                    child: Text('• $issue', style: TextStyle(color: c.text, fontSize: 14, fontFamily: 'monospace')),
+                                  ),
+                              ]),
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                        ],
                         if (hc.loginError != null) ...[
                           Semantics(
                             liveRegion: true,
@@ -73,7 +104,7 @@ class LoginScreen extends StatelessWidget {
                           width: double.infinity,
                           height: 52,
                           child: FilledButton(
-                            onPressed: hc.signingIn ? null : hc.signIn,
+                            onPressed: hc.signingIn || hc.setupIssues.isNotEmpty ? null : hc.signIn,
                             child: hc.signingIn
                                 ? SizedBox.square(dimension: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: c.onAccent))
                                 : Row(

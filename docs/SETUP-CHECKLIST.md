@@ -81,7 +81,7 @@ Tick each box as you go. Replace `hub.example.gov`, `auth.example.gov` and `gov.
 | ☐ | `STATUS_INTERVAL_SECONDS` | No (default 60) | How often service status is checked; `0` turns checks off | `60` |
 | ☐ | `AUTHENTIK_URL` | No | Only if Authentik's domain differs from the `OIDC_ISSUER` domain | `https://auth.example.gov` |
 
-Only `PUBLIC_URL` is needed for the container to start; without the three `OIDC_*` values the hub runs but shows "Sign-in isn't set up yet".
+The container always starts (health check passes). Until `PUBLIC_URL` and the three `OIDC_*` values are set, the sign-in page shows **Setup needed** with the missing setting names and sign-in stays off. If you give the app its domain in Coolify (General → Domains, `https://…`), `PUBLIC_URL` is picked up from Coolify automatically.
 
 Already set inside the image — **don't add**: `NODE_ENV`, `PORT`, `DATA_DIR`, `WEB_DIR`. **Never set** `OIDC_ALLOW_INSECURE` (test-only; refused in production).
 
