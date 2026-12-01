@@ -1,6 +1,6 @@
-# RDLG Hub — Flutter app
+# RDLG Apps — Flutter app
 
-Android + web client for RDLG Hub. See the repository README for setup.
+Android + web client for RDLG Apps. See the repository README for setup.
 
 ```bash
 flutter pub get

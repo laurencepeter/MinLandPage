@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:rdlg_hub/src/models.dart';
+import 'package:rdlg_apps/src/models.dart';
 
 void main() {
   test('iconPath maps built-in and uploaded icons', () {

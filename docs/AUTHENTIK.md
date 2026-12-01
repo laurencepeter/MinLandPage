@@ -1,13 +1,13 @@
 # Authentik setup — step by step
 
-This guide connects **RDLG Hub** (Flutter app for Android + web, Node API) to Authentik so staff sign in once (SSO) and see only the services their groups allow.
+This guide connects **RDLG Apps** (Flutter app for Android + web, Node API) to Authentik so staff sign in once (SSO) and see only the services their groups allow.
 
 You create **two** providers:
 
 | Provider | Used by | Client type | When |
 |---|---|---|---|
-| **RDLG Hub** (`rdlg-hub`) | Website (browser) | Confidential | Now (Part B) |
-| **RDLG Hub Android** (`rdlg-hub-android`) | Android app | Public + PKCE | When testing the app (Part B2) |
+| **RDLG Apps** (`rdlg-apps`) | Website (browser) | Confidential | Now (Part B) |
+| **RDLG Apps Android** (`rdlg-apps-android`) | Android app | Public + PKCE | When testing the app (Part B2) |
 
 > Menu names below match Authentik 2024.x / 2025.x. Older versions may label things slightly differently (e.g. *Create with Wizard* instead of *Create with Provider*).
 
@@ -16,13 +16,13 @@ Replace these placeholders throughout:
 | Placeholder | Example |
 |---|---|
 | `auth.example.gov` | your Authentik domain |
-| `hub.example.gov` | the domain RDLG Hub will run on |
+| `hub.example.gov` | the domain RDLG Apps will run on |
 
 ---
 
 ## Part A — Groups (who sees what)
 
-RDLG Hub uses **Authentik group names** for permissions.
+RDLG Apps uses **Authentik group names** for permissions.
 
 1. Open the Authentik **Admin interface** → **Directory → Groups**.
 2. Decide your admin group:
@@ -37,14 +37,14 @@ RDLG Hub uses **Authentik group names** for permissions.
 
 1. **Applications → Applications → Create with Provider**.
 2. **Application** step:
-   - **Name:** `RDLG Hub`
-   - **Slug:** `rdlg-hub` ← remember this, it's part of the Issuer URL
+   - **Name:** `RDLG Apps`
+   - **Slug:** `rdlg-apps` ← remember this, it's part of the Issuer URL
    - **Launch URL** (under UI settings): `https://hub.example.gov`
    - Optional: upload an icon (use `public/assets/logo.svg` from this repo) so it looks right in the Authentik user library.
    - **Next**.
 3. **Choose a Provider type:** **OAuth2/OpenID Provider** → **Next**.
 4. **Configure Provider:**
-   - **Name:** `RDLG Hub (OIDC)`
+   - **Name:** `RDLG Apps (OIDC)`
    - **Authorization flow:** `default-provider-authorization-implicit-consent` (no "Allow access?" prompt — best for internal apps). Use the *explicit-consent* flow if you want users to confirm.
    - **Invalidation flow** (if shown): `default-provider-invalidation-flow`
    - **Client type:** **Confidential**
@@ -72,7 +72,7 @@ RDLG Hub uses **Authentik group names** for permissions.
 Mobile apps can't keep a client secret, so the app gets its own **public** client.
 
 1. **Applications → Applications → Create with Provider**.
-2. **Application:** Name `RDLG Hub Android`, Slug **`rdlg-hub-android`**. (Launch URL can be left empty.)
+2. **Application:** Name `RDLG Apps Android`, Slug **`rdlg-apps-android`**. (Launch URL can be left empty.)
 3. **Provider type:** OAuth2/OpenID Provider.
 4. **Configure Provider:**
    - **Authorization flow:** `default-provider-authorization-implicit-consent`
@@ -87,23 +87,23 @@ Mobile apps can't keep a client secret, so the app gets its own **public** clien
    - **Advanced protocol settings → Scopes:** `openid`, `email`, `profile`, **`offline_access`** (refresh tokens, so users stay signed in).
    - Token validity: defaults are fine (short access token, longer refresh token).
 5. **Bindings:** bind the **same groups** as the web application.
-6. **Submit**, then from **Applications → Providers → RDLG Hub Android** copy the **Issuer** and **Client ID**.
+6. **Submit**, then from **Applications → Providers → RDLG Apps Android** copy the **Issuer** and **Client ID**.
 
 The hub accepts only tokens whose issuer is this provider and whose audience is this Client ID — tokens issued to any other Authentik application are rejected.
 
 ---
 
-## Part C — Collect the values for RDLG Hub
+## Part C — Collect the values for RDLG Apps
 
-1. **Applications → Providers** → click **RDLG Hub (OIDC)**.
+1. **Applications → Providers** → click **RDLG Apps (OIDC)**.
 2. On the overview page copy:
-   - **OpenID Configuration Issuer** → e.g. `https://auth.example.gov/application/o/rdlg-hub/` (keep the trailing slash)
+   - **OpenID Configuration Issuer** → e.g. `https://auth.example.gov/application/o/rdlg-apps/` (keep the trailing slash)
    - **Client ID** (and the **Client Secret** via **Edit** if you didn't copy it)
 3. Optional check: if the provider has a **Preview** tab, pick a user and confirm the result contains a `groups` list.
 
 ---
 
-## Part D — Configure RDLG Hub (Coolify)
+## Part D — Configure RDLG Apps (Coolify)
 
 In the Coolify app → **Environment Variables**:
 
@@ -114,7 +114,7 @@ In the Coolify app → **Environment Variables**:
 | `OIDC_CLIENT_ID` | Client ID |
 | `OIDC_CLIENT_SECRET` | Client Secret — tick **Is secret / Lock** |
 | `ADMIN_GROUP` | `authentik Admins` or `hub-admins` |
-| `MOBILE_OIDC_ISSUER` | Android provider Issuer (Part B2), e.g. `https://auth.example.gov/application/o/rdlg-hub-android/` |
+| `MOBILE_OIDC_ISSUER` | Android provider Issuer (Part B2), e.g. `https://auth.example.gov/application/o/rdlg-apps-android/` |
 | `MOBILE_OIDC_CLIENT_ID` | Android provider Client ID |
 
 Also: **Build Pack** `Dockerfile`, **Persistent Storage** → volume mounted at **`/data`**, **Ports Exposes** `3000`. Deploy (first build ~5–8 min).
@@ -192,7 +192,7 @@ Repeat **Part B** for the app (OAuth2/OpenID provider, **Confidential**, redirec
 
 | Service | Gate (G1) | In-app SSO (G2) | Leave open (Unauthenticated Paths) — only if you use these clients |
 |---|---|---|---|
-| **RDLG Hub** | **No** — it enforces Authentik itself, and the Android app's API calls would be blocked by a gate | Built in (done) | — |
+| **RDLG Apps** | **No** — it enforces Authentik itself, and the Android app's API calls would be blocked by a gate | Built in (done) | — |
 | **Authentik** | No — it *is* the login | — | — |
 | **Nextcloud** | Yes | `user_oidc` app ("OpenID Connect user backend") | Desktop/phone sync & calendars: `^/remote\.php/.*`, `^/ocs/.*`, `^/status\.php$`, `^/\.well-known/(caldav|carddav)$`, `^/index\.php/login/v2/poll$` (these keep Nextcloud's own app-password login) |
 | **Moodle** | Yes | Site admin → Server → OAuth 2 services + OAuth 2 auth plugin | Moodle mobile app: `^/webservice/.*`, `^/login/token\.php$` |

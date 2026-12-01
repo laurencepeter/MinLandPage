@@ -1,5 +1,5 @@
-name: rdlg_hub
-description: "RDLG Hub — one sign-in (Authentik SSO) to reach every service you have access to."
+name: rdlg_apps
+description: "RDLG Apps — one sign-in (Authentik SSO) to reach every service you have access to."
 publish_to: 'none'
 version: 2.0.0+1
 

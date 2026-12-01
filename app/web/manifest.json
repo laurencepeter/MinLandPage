@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "RDLG Hub",
-  "short_name": "Hub",
+  "name": "RDLG Apps",
+  "short_name": "RDLG Apps",
   "description": "Sign in once with Authentik to reach every service you have access to.",
   "start_url": "/",
   "scope": "/",

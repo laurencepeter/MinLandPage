@@ -25,7 +25,7 @@
 
   var started = false;
   var slow = setTimeout(function () {
-    if (!started) show("RDLG Hub is taking too long to start",
+    if (!started) show("RDLG Apps is taking too long to start",
       "Refresh with Ctrl+Shift+R. If it still doesn't load, open the browser console (F12 → Console) and send the red error lines to your administrator.");
   }, 15000);
 
@@ -34,9 +34,9 @@
     if (started) return;
     var t = e && e.target;
     if (t && t !== window && (t.src || t.href)) {
-      show("RDLG Hub couldn't start", "A required file didn't load:\n" + (t.src || t.href) + "\n\nCheck that the proxy forwards all paths to the hub, then refresh.");
+      show("RDLG Apps couldn't start", "A required file didn't load:\n" + (t.src || t.href) + "\n\nCheck that the proxy forwards all paths to the hub, then refresh.");
     } else {
-      show("RDLG Hub couldn't start", String((e && (e.message || (e.error && e.error.message))) || "Unknown error"));
+      show("RDLG Apps couldn't start", String((e && (e.message || (e.error && e.error.message))) || "Unknown error"));
     }
   }, true);
 
@@ -54,11 +54,11 @@
           if (boot) boot.remove();
           await appRunner.runApp();
         } catch (err) {
-          show("RDLG Hub couldn't start", String((err && err.message) || err));
+          show("RDLG Apps couldn't start", String((err && err.message) || err));
         }
       },
     });
   } catch (err) {
-    show("RDLG Hub couldn't start", String((err && err.message) || err));
+    show("RDLG Apps couldn't start", String((err && err.message) || err));
   }
 })();

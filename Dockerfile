@@ -1,4 +1,4 @@
-# RDLG Hub: Flutter web app + Node.js API in one container.
+# RDLG Apps: Flutter web app + Node.js API in one container.
 
 # ---- 1. Build the Flutter web app ----
 FROM debian:bookworm-slim AS web
