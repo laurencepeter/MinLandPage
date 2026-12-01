@@ -56,15 +56,17 @@ Tick each box as you go. Replace `hub.example.gov`, `auth.example.gov` and `gov.
 
 ## 4. Coolify
 
-**Resource settings**
+**Resource settings** (recommended: Docker Compose — every setting appears as a named field)
 
 | ☐ | Setting | Value |
 |---|---|---|
 | ☐ | Source | This Git repository, branch `main` |
-| ☐ | Build Pack | `Dockerfile` |
-| ☐ | Ports Exposes | `3000` |
-| ☐ | Ports Mappings (only if NPM forwards to the VM IP) | `3000:3000` |
-| ☐ | Persistent Storage | volume mounted at **`/data`** (database + uploads — required) |
+| ☐ | Build Pack | **Docker Compose** (file: `docker-compose.yml`) |
+| ☐ | Ports | Already in the compose file: `3000:3000` → NPM forwards to `<vm-ip>:3000` |
+| ☐ | Storage | Already in the compose file: volume `hub-data` → `/data` |
+| ☐ | Don't add a `PORT` variable | The compose file fixes it at `3000` |
+
+Alternative (Dockerfile build pack): Ports Exposes `3000`, Persistent Storage at `/data`, add variables manually. If you set `PORT`, Ports Exposes and NPM must use the same number.
 
 **Environment Variables**
 
@@ -83,7 +85,7 @@ Tick each box as you go. Replace `hub.example.gov`, `auth.example.gov` and `gov.
 
 The container always starts (health check passes). Until `PUBLIC_URL` and the three `OIDC_*` values are set, the sign-in page shows **Setup needed** with the missing setting names and sign-in stays off. If you give the app its domain in Coolify (General → Domains, `https://…`), `PUBLIC_URL` is picked up from Coolify automatically.
 
-Already set inside the image — **don't add**: `NODE_ENV`, `PORT`, `DATA_DIR`, `WEB_DIR`. **Never set** `OIDC_ALLOW_INSECURE` (test-only; refused in production).
+With Docker Compose these all appear in Coolify's Environment Variables screen automatically — fill in the values. Already set inside the image — **don't add**: `NODE_ENV`, `DATA_DIR`, `WEB_DIR`. **Never set** `OIDC_ALLOW_INSECURE` (test-only; refused in production).
 
 ---
 

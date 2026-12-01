@@ -40,6 +40,7 @@ server/     Node API: auth, sessions, links, uploads, branding; serves the Flutt
 docs/       AUTHENTIK-REQUEST.md (send to Authentik admin), SERVICES.md (our side, per service),
             SETUP-CHECKLIST.md (all variables), AUTHENTIK.md (full reference), HANDOFF.md (summary)
 Dockerfile  Builds Flutter web + Node API into one image
+docker-compose.yml  Coolify deployment: port 3000, /data volume, all settings listed
 .github/    CI: checks, web build, Android APK
 ```
 
@@ -54,10 +55,8 @@ The hub starts without the Authentik values (sign-in shows "not set up yet"), so
 
    | Setting | Value |
    |---|---|
-   | Build Pack | **Dockerfile** |
-   | Ports Exposes | `3000` |
-   | Persistent Storage | volume at **`/data`** (required) |
-   | Environment Variables | see `.env.example` (`OIDC_CLIENT_SECRET` marked **secret**) |
+   | Build Pack | **Docker Compose** (`docker-compose.yml`) — ports, `/data` volume and every variable are predefined |
+   | Environment Variables | appear automatically; fill in values (`OIDC_CLIENT_SECRET` marked **secret**) |
 
    First build takes ~5–8 min (downloads Flutter SDK, checksum-verified); later builds are cached.
 3. **Nginx Proxy Manager:** Proxy Host `hub.example.gov` → `http://<coolify-vm-ip>:3000`, Let's Encrypt, Force SSL, HTTP/2, HSTS. Firewall port 3000 to NPM only.
