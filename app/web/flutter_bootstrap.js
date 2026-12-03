@@ -7,10 +7,10 @@
   var boot = document.getElementById("boot");
   function show(title, detail) {
     if (!boot) return;
-    boot.replaceChildren();
+    // Keep the splash backdrop; swap only the centre content for the message.
+    var stage = boot.querySelector(".stage, .msg");
     var box = document.createElement("div");
-    box.style.maxWidth = "420px";
-    box.style.padding = "16px";
+    box.className = "msg";
     var h = document.createElement("p");
     h.style.fontWeight = "700";
     h.style.margin = "0 0 8px";
@@ -20,7 +20,7 @@
     p.style.whiteSpace = "pre-wrap";
     p.textContent = detail;
     box.append(h, p);
-    boot.append(box);
+    if (stage) stage.replaceWith(box); else boot.append(box);
   }
 
   var started = false;
@@ -51,8 +51,14 @@
           var appRunner = await engineInitializer.initializeEngine();
           started = true;
           clearTimeout(slow);
-          if (boot) boot.remove();
           await appRunner.runApp();
+          // Flutter's own splash (same look) is now underneath: fade the HTML one out over it.
+          if (boot) {
+            var done = function () { boot.remove(); };
+            requestAnimationFrame(function () { boot.classList.add("out"); });
+            boot.addEventListener("transitionend", done, { once: true });
+            setTimeout(done, 800);
+          }
         } catch (err) {
           show("RDLG Apps couldn't start", String((err && err.message) || err));
         }
