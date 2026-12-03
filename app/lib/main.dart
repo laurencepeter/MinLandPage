@@ -9,6 +9,7 @@ import 'src/prefs.dart';
 import 'src/screens/home.dart';
 import 'src/screens/login.dart';
 import 'src/theme.dart';
+import 'src/widgets/splash.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -49,21 +50,15 @@ class HubApp extends StatelessWidget {
               child: child!,
             );
           },
-          home: switch (controller.phase) {
-            Phase.loading => const _Splash(),
-            Phase.signedOut => const LoginScreen(),
-            Phase.signedIn => const HomeShell(),
-          },
+          home: SplashGate(
+            ready: controller.phase != Phase.loading,
+            child: switch (controller.phase) {
+              Phase.signedIn => const HomeShell(),
+              _ => const LoginScreen(),
+            },
+          ),
         ),
       ),
     );
   }
-}
-
-class _Splash extends StatelessWidget {
-  const _Splash();
-  @override
-  Widget build(BuildContext context) => Scaffold(
-        body: Center(child: Semantics(label: 'Loading', child: CircularProgressIndicator(color: context.hub.accent))),
-      );
 }
