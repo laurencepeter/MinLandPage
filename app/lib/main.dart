@@ -9,6 +9,7 @@ import 'src/prefs.dart';
 import 'src/screens/home.dart';
 import 'src/screens/login.dart';
 import 'src/theme.dart';
+import 'src/widgets/splash.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -46,11 +47,16 @@ class HubApp extends StatelessWidget {
                 textScaler: TextScaler.linear((systemScale * prefs.textScale).clamp(1.0, 3.0)),
                 disableAnimations: prefs.reduceMotion || mq.disableAnimations,
               ),
-              child: child!,
+              child: SplashGate(
+                ready: controller.phase != Phase.loading,
+                reduceMotion: prefs.reduceMotion,
+                subtitle: controller.branding.ministryName.isEmpty ? 'Single sign-on' : controller.branding.ministryName,
+                child: child!,
+              ),
             );
           },
           home: switch (controller.phase) {
-            Phase.loading => const _Splash(),
+            Phase.loading => const SizedBox.shrink(), // covered by SplashGate
             Phase.signedOut => const LoginScreen(),
             Phase.signedIn => const HomeShell(),
           },
@@ -58,12 +64,4 @@ class HubApp extends StatelessWidget {
       ),
     );
   }
-}
-
-class _Splash extends StatelessWidget {
-  const _Splash();
-  @override
-  Widget build(BuildContext context) => Scaffold(
-        body: Center(child: Semantics(label: 'Loading', child: CircularProgressIndicator(color: context.hub.accent))),
-      );
 }
