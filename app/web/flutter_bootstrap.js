@@ -9,10 +9,14 @@
     if (!boot) return;
     boot.replaceChildren();
     var box = document.createElement("div");
-    box.className = "msg";
+    box.style.maxWidth = "420px";
+    box.style.padding = "16px";
     var h = document.createElement("p");
+    h.style.fontWeight = "700";
+    h.style.margin = "0 0 8px";
     h.textContent = title;
     var p = document.createElement("p");
+    p.style.margin = "0";
     p.style.whiteSpace = "pre-wrap";
     p.textContent = detail;
     box.append(h, p);
@@ -47,14 +51,8 @@
           var appRunner = await engineInitializer.initializeEngine();
           started = true;
           clearTimeout(slow);
+          if (boot) boot.remove();
           await appRunner.runApp();
-          // Flutter's splash starts on the same frame underneath; cross-fade to it, then remove ours.
-          if (boot) {
-            requestAnimationFrame(function () {
-              boot.classList.add("leaving");
-              setTimeout(function () { boot.remove(); }, 220);
-            });
-          }
         } catch (err) {
           show("RDLG Apps couldn't start", String((err && err.message) || err));
         }

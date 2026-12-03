@@ -13,90 +13,16 @@
   <link rel="apple-touch-icon" href="icons/Icon-192.png">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="manifest" href="manifest.json">
-  <link rel="preload" href="assets/assets/fonts/AtkinsonHyperlegible-Bold.ttf" as="font" type="font/ttf" crossorigin>
   <title>RDLG Apps</title>
   <style>
-    @font-face { font-family: "AtkinsonBoot"; src: url(assets/assets/fonts/AtkinsonHyperlegible-Bold.ttf) format("truetype"); font-weight: 700; font-display: swap; }
-    html, body { margin: 0; height: 100%; background: #1e40af; overflow: hidden; }
-
-    /* ---------- Splash (shown instantly, before the app loads) ---------- */
-    #boot {
-      position: fixed; inset: 0; z-index: 10;
-      display: grid; place-items: center; text-align: center; overflow: hidden;
-      background: radial-gradient(circle at 50% 42%, #3b82f6 0%, #1e40af 55%, #172554 100%);
-      color: #fff; font: 700 15px "AtkinsonBoot", system-ui, sans-serif;
-      transition: opacity .18s ease-out;
-    }
-    #boot.leaving { opacity: 0; }
-    #boot .stage { position: relative; display: grid; justify-items: center; }
-    #boot .burst {
-      position: absolute; left: 50%; top: 56px; width: 24px; height: 24px; margin: -12px 0 0 -12px;
-      border-radius: 50%; border: 3px solid rgba(255,255,255,.75);
-      animation: burst .9s cubic-bezier(.15,.75,.3,1) forwards;
-    }
-    #boot .burst.b2 { animation-delay: .12s; border-color: rgba(191,219,254,.6); }
-    #boot .halo {
-      position: absolute; left: 50%; top: 56px; width: 180px; height: 180px; margin: -90px 0 0 -90px;
-      border-radius: 50%; background: radial-gradient(circle, rgba(255,255,255,.28), rgba(255,255,255,0) 65%);
-      animation: halo 2.4s ease-in-out .6s infinite;
-    }
-    #boot svg { position: relative; width: 112px; height: 112px; overflow: visible; filter: drop-shadow(0 10px 28px rgba(0,0,0,.35)); }
-    #boot .ring  { fill: none; stroke: #fff; stroke-opacity: .35; stroke-width: 2.5; stroke-linejoin: round; stroke-dasharray: 100; stroke-dashoffset: 100; animation: draw .55s .1s ease-out forwards; }
-    #boot .spoke { stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw .28s ease-out forwards; }
-    #boot .s2 { animation-delay: .07s; } #boot .s3 { animation-delay: .14s; }
-    #boot .node  { transform-box: fill-box; transform-origin: center; transform: scale(0); animation: pop .4s cubic-bezier(.34,1.7,.64,1) forwards; }
-    #boot .n0 { fill: #fff; } #boot .n1, #boot .n2, #boot .n3 { fill: #bfdbfe; }
-    #boot .n1 { animation-delay: .22s; } #boot .n2 { animation-delay: .29s; } #boot .n3 { animation-delay: .36s; }
-    #boot .title {
-      margin-top: 22px; font-size: 38px; letter-spacing: -.02em; line-height: 1.1;
-      text-shadow: 0 6px 22px rgba(0,0,0,.35);
-      opacity: 0; transform: translateY(14px) scale(.92);
-      animation: rise .5s .32s cubic-bezier(.2,.9,.25,1.15) forwards;
-    }
-    #boot .sub { margin-top: 6px; font-size: 13px; letter-spacing: .18em; text-transform: uppercase; color: #bfdbfe; opacity: 0; animation: fade .35s .55s forwards; }
-    #boot .bar { width: 150px; height: 3px; margin-top: 22px; border-radius: 3px; background: rgba(255,255,255,.2); overflow: hidden; opacity: 0; animation: fade .3s .65s forwards; }
-    #boot .bar span { display: block; height: 100%; width: 40%; border-radius: 3px; background: #fff; animation: slide 1s .65s ease-in-out infinite; }
-    #boot .msg { max-width: 420px; padding: 16px; font-weight: 400; }
-    #boot .msg p { margin: 0 0 8px; } #boot .msg p:first-child { font-weight: 700; font-size: 17px; }
-
-    @keyframes draw  { to { stroke-dashoffset: 0; } }
-    @keyframes pop   { to { transform: scale(1); } }
-    @keyframes rise  { to { opacity: 1; transform: none; } }
-    @keyframes fade  { to { opacity: 1; } }
-    @keyframes burst { from { transform: scale(1); opacity: 1; } to { transform: scale(60); opacity: 0; } }
-    @keyframes halo  { 0%, 100% { transform: scale(.9); opacity: .7; } 50% { transform: scale(1.08); opacity: 1; } }
-    @keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(260%); } }
-
-    /* Respect "reduce motion": show the finished splash without movement. */
-    @media (prefers-reduced-motion: reduce) {
-      #boot *, #boot *::before, #boot *::after { animation: none !important; }
-      #boot .burst, #boot .halo { display: none; }
-      #boot .ring, #boot .spoke { stroke-dashoffset: 0; }
-      #boot .node { transform: none; }
-      #boot .title, #boot .sub, #boot .bar { opacity: 1; transform: none; }
-    }
+    html, body { margin: 0; height: 100%; background: #f6f7f9; }
+    @media (prefers-color-scheme: dark) { html, body { background: #0e1116; } }
+    #boot { position: fixed; inset: 0; display: grid; place-items: center; font: 15px system-ui, sans-serif; color: #646b76; text-align: center; }
+    #boot img { width: 56px; height: 56px; display: block; margin: 0 auto 12px; }
   </style>
 </head>
 <body>
-  <div id="boot" role="status" aria-live="polite" aria-label="Loading RDLG Apps">
-    <div class="stage" aria-hidden="true">
-      <div class="halo"></div>
-      <div class="burst"></div><div class="burst b2"></div>
-      <svg viewBox="0 0 64 64">
-        <path class="ring" pathLength="100" d="M32 13.5 48 22.75v18.5L32 50.5 16 41.25v-18.5Z"/>
-        <path class="spoke s1" pathLength="1" d="M32 32V15.5"/>
-        <path class="spoke s2" pathLength="1" d="M32 32l14.3 8.25"/>
-        <path class="spoke s3" pathLength="1" d="M32 32l-14.3 8.25"/>
-        <circle class="node n0" cx="32" cy="32" r="6.5"/>
-        <circle class="node n1" cx="32" cy="15.5" r="4.5"/>
-        <circle class="node n2" cx="46.3" cy="40.25" r="4.5"/>
-        <circle class="node n3" cx="17.7" cy="40.25" r="4.5"/>
-      </svg>
-      <div class="title">RDLG Apps</div>
-      <div class="sub">Single sign-on</div>
-      <div class="bar"><span></span></div>
-    </div>
-  </div>
+  <div id="boot" role="status" aria-live="polite"><div><img src="favicon.svg" alt="">Loading RDLG Apps…</div></div>
   <noscript>RDLG Apps needs JavaScript enabled.</noscript>
   <script src="flutter_bootstrap.js" async></script>
 </body>
