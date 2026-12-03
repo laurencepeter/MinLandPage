@@ -411,7 +411,7 @@ class _LinkFormState extends State<LinkForm> {
                 children: [
                   iconOption('', 'No icon (shows first letter)', const Text('Aa', style: TextStyle(color: Color(0xFF475569), fontWeight: FontWeight.w700))),
                   for (final img in _images) iconOption(img.ref, 'Uploaded: ${img.name}', NetImage('/icons/${img.id}', size: 26)),
-                  for (final f in widget.data.builtinIcons) iconOption(f, f.replaceAll('.svg', ''), NetImage('/static/icons/$f', size: 26)),
+                  for (final f in widget.data.builtinIcons) iconOption(f, f.replaceAll('.svg', ''), NetImage('/hub-static/icons/$f', size: 26)),
                   Tooltip(
                     message: 'Upload icon',
                     child: Semantics(

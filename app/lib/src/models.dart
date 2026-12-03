@@ -170,5 +170,5 @@ String? iconPath(String? icon) {
   if (icon == null || icon.isEmpty) return null;
   final m = RegExp(r'^upload:(\d+)$').firstMatch(icon);
   if (m != null) return '/icons/${m.group(1)}';
-  return RegExp(r'^[a-z0-9-]+\.svg$').hasMatch(icon) ? '/static/icons/$icon' : null;
+  return RegExp(r'^[a-z0-9-]+\.svg$').hasMatch(icon) ? '/hub-static/icons/$icon' : null;
 }

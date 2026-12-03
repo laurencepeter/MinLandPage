@@ -74,7 +74,7 @@ Alternative (Dockerfile build pack): Ports Exposes `3000`, Persistent Storage at
 |---|---|---|---|---|
 | ☐ | `AUTHENTIK_INTERNAL_URL` | Yes (internal Authentik) | Authentik admin: internal address of the Authentik VM | `http://10.0.0.5:9000` |
 | ☐ | `PUBLIC_URL` | Yes | Your hub domain (step 1) | `https://hub.example.gov` |
-| ☐ | `OIDC_ISSUER` | Yes (for sign-in) | With internal Authentik always: `<PUBLIC_URL>/sso/application/o/rdlg-apps/` | `https://rdlgapps.gov.tt/sso/application/o/rdlg-apps/` |
+| ☐ | `OIDC_ISSUER` | Yes (for sign-in) | Authentik's issuer with the internal address swapped for `PUBLIC_URL`. Add `/sso/` only if Authentik uses `AUTHENTIK_WEB__PATH=/sso/` | `https://rdlgapps.gov.tt/application/o/rdlg-apps/` |
 | ☐ | `OIDC_CLIENT_ID` | Yes (for sign-in) | Authentik → web provider → Client ID | `aB3x…` |
 | ☐ | `OIDC_CLIENT_SECRET` 🔒 | Yes (for sign-in) | Authentik → web provider → Edit → Client Secret · tick **Is Secret** in Coolify | `…` |
 | ☐ | `ADMIN_GROUP` | Yes | AD group name, exactly as in Authentik → Directory → Groups | `Hub-Admins` |

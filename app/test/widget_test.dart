@@ -3,7 +3,7 @@ import 'package:rdlg_apps/src/models.dart';
 
 void main() {
   test('iconPath maps built-in and uploaded icons', () {
-    expect(iconPath('nginx.svg'), '/static/icons/nginx.svg');
+    expect(iconPath('nginx.svg'), '/hub-static/icons/nginx.svg');
     expect(iconPath('upload:12'), '/icons/12');
     expect(iconPath('../../etc/passwd'), isNull);
     expect(iconPath(null), isNull);

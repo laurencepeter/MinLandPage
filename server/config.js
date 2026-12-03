@@ -55,13 +55,17 @@ if (internalAuthentik && !setupMode) {
     if (!/^https?:$/.test(internal.protocol)) throw new Error("must be http:// or https://");
     let allowExtra = null;
     if (env.SSO_ALLOW_EXTRA?.trim()) allowExtra = new RegExp(env.SSO_ALLOW_EXTRA.trim());
-    sso = { internal, allowExtra };
+    // Mode follows the issuer: ".../sso/application/o/..." → Authentik served under /sso/ (AUTHENTIK_WEB__PATH=/sso/);
+    // otherwise Authentik stays at its normal paths and those are relayed at the root of PUBLIC_URL.
+    const issuerPath = (() => { try { return new URL(env.OIDC_ISSUER?.trim() || "").pathname; } catch { return ""; } })();
+    const prefix = issuerPath === "/sso" || issuerPath.startsWith("/sso/") ? "/sso/" : "/";
+    sso = { internal, allowExtra, prefix };
   } catch (err) {
     setupIssues.push(`AUTHENTIK_INTERNAL_URL / SSO_ALLOW_EXTRA invalid (${err.message})`);
   }
 }
-if (sso && env.OIDC_ISSUER?.trim() && !env.OIDC_ISSUER.trim().startsWith(new URL("/sso/", publicUrl).href)) {
-  setupIssues.push(`OIDC_ISSUER should start with ${new URL("/sso/", publicUrl).href} when AUTHENTIK_INTERNAL_URL is set`);
+if (sso && env.OIDC_ISSUER?.trim() && !env.OIDC_ISSUER.trim().startsWith(publicUrl.origin + "/")) {
+  setupIssues.push(`OIDC_ISSUER should start with ${publicUrl.origin}/ when AUTHENTIK_INTERNAL_URL is set (e.g. ${publicUrl.origin}/application/o/rdlg-apps/)`);
 }
 
 export const config = {

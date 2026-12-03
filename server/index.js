@@ -8,7 +8,7 @@ import { createSessions } from "./session.js";
 import { createAuth } from "./auth.js";
 import { createBearerAuth } from "./bearer.js";
 import { createStatusChecker, publicStatus } from "./status.js";
-import { createSso } from "./sso.js";
+import { createSso, ROOT_MOUNTS } from "./sso.js";
 import { HttpError, str, int, httpUrl, groupList, sniffImage } from "./validate.js";
 
 const root = path.dirname(fileURLToPath(import.meta.url));
@@ -61,7 +61,8 @@ app.use((req, res, next) => {
 
 // ---------- /sso/: relayed Authentik sign-in (before CSRF: Authentik has its own CSRF protection,
 // and other apps' servers call its token endpoint without an Origin header) ----------
-if (sso) app.use("/sso", sso.handler);
+if (sso && config.sso.prefix === "/") app.use(ROOT_MOUNTS, sso.handler);
+else if (sso) app.use("/sso", sso.handler);
 else app.use("/sso", (req, res) => res.status(404).type("text").send("Not found"));
 
 const bearerToken = (req) => {
@@ -102,7 +103,7 @@ function requireAdmin(req, res, next) {
 // ---------- Public routes ----------
 app.get("/healthz", (req, res) => res.type("text").send("ok"));
 
-app.use("/static", express.static(staticDir, { index: false, dotfiles: "deny", setHeaders: (res) => res.set("Cache-Control", "public, max-age=86400") }));
+app.use("/hub-static", express.static(staticDir, { index: false, dotfiles: "deny", setHeaders: (res) => res.set("Cache-Control", "public, max-age=86400") }));
 
 app.get("/auth/login", auth.login);
 app.get("/auth/callback", auth.callback);
@@ -406,7 +407,10 @@ console.log(fs.existsSync(webIndex) && fs.existsSync(path.join(webDir, "main.dar
 const server = app.listen(config.port, () => {
   const where = config.setupMode ? "SETUP MODE (no public URL yet)" : `public URL ${config.publicUrl.href} (from ${config.publicUrlSource ?? "default"})`;
   console.log(`RDLG Apps listening on :${config.port} — ${where}${bearer ? " — mobile tokens enabled" : ""}`);
-  if (sso) console.log(`Sign-in relay: ${new URL("/sso/", config.publicUrl).href} -> ${config.sso.internal.origin} (Authentik stays internal)`);
+  if (sso) {
+    const at = config.sso.prefix === "/" ? `${config.publicUrl.origin}/{${ROOT_MOUNTS.map((m) => m.slice(1)).join(",")}}/…` : new URL("/sso/", config.publicUrl).href;
+    console.log(`Sign-in relay: ${at} -> ${config.sso.internal.origin} (Authentik stays internal)`);
+  }
 });
 server.on("upgrade", (req, socket, head) => {
   if (!sso || !sso.upgrade(req, socket, head)) socket.destroy();

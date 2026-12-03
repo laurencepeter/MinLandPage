@@ -24,7 +24,7 @@ One sign-in (Authentik SSO) to every service a user is allowed to use — on **A
 
 No Redis, no separate database server, no external CDNs.
 
-**Internal Authentik:** set `AUTHENTIK_INTERNAL_URL` and RDLG Apps relays Authentik's sign-in screens at `/sso/` (allow-listed: login, logout, MFA; admin console blocked; rate-limited). Authentik needs no DNS name or public exposure — RDLG Apps is the only public entry point.
+**Internal Authentik:** set `AUTHENTIK_INTERNAL_URL` and RDLG Apps relays Authentik's sign-in screens (allow-listed: login, logout, MFA; admin console blocked; rate-limited) — at Authentik's normal paths, or under `/sso/` if `OIDC_ISSUER` contains `/sso/`. RDLG Apps' own icons are served from `/hub-static/`. Authentik needs no DNS name or public exposure — RDLG Apps is the only public entry point.
 
 ```
  Android app ──(Bearer token)──┐

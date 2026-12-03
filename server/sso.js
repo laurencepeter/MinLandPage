@@ -11,6 +11,8 @@ import https from "node:https";
 import { Readable } from "node:stream";
 
 export const SSO_PREFIX = "/sso/";
+// In root mode these top-level paths belong to Authentik and are relayed (everything else is RDLG Apps).
+export const ROOT_MOUNTS = ["/if", "/flows", "/api/v3", "/application", "/static", "/media"];
 
 // Paths relative to /sso/ (query string excluded) that may be relayed.
 const ALLOWED = [
@@ -44,8 +46,10 @@ export function createSso({ config, hubCookieName }) {
   const blockedLogged = new Set();
   const hits = new Map(); // ip -> { n, reset }
 
+  const prefix = config.sso.prefix; // "/sso/" or "/"
   const relPath = (rawUrl) => {
     const pathname = rawUrl.split("?")[0];
+    if (prefix === "/") return pathname.startsWith("/") ? pathname.slice(1) : null;
     return pathname.startsWith(SSO_PREFIX) ? pathname.slice(SSO_PREFIX.length) : pathname === "/sso" ? "" : null;
   };
   // Reject traversal / encoded separators before matching (paths are matched raw, never decoded).
@@ -104,7 +108,7 @@ export function createSso({ config, hubCookieName }) {
     if (!["GET", "HEAD", "POST", "OPTIONS"].includes(req.method) || !allowed(rel, ALLOWED)) {
       if (!blockedLogged.has(rel) && blockedLogged.size < 500) {
         blockedLogged.add(rel);
-        console.warn(`SSO relay blocked: ${req.method} /sso/${rel}  (add to SSO_ALLOW_EXTRA only if sign-in needs it)`);
+        console.warn(`SSO relay blocked: ${req.method} ${prefix}${rel}  (add to SSO_ALLOW_EXTRA only if sign-in needs it)`);
       }
       return res.status(404).type("text").send("Not found");
     }
@@ -119,7 +123,7 @@ export function createSso({ config, hubCookieName }) {
         hostname: internal.hostname,
         port: internal.port || (internal.protocol === "https:" ? 443 : 80),
         method: req.method,
-        path: req.originalUrl, // keeps the /sso/ prefix Authentik is configured for
+        path: req.originalUrl, // same path on Authentik (with /sso/ in prefix mode)
         headers: upstreamHeaders(req),
         timeout: 30_000,
       },
@@ -146,7 +150,7 @@ export function createSso({ config, hubCookieName }) {
   // WebSocket relay (Authentik's live-update channel), same allow-list rules.
   function upgrade(req, socket, head) {
     const rel = relPath(req.url || "");
-    if (rel === null) return false; // not ours
+    if (rel === null || (prefix === "/" && !rel.startsWith("ws/"))) return false; // not ours
     if (unsafe(rel) || !WS_ALLOWED.some((re) => re.test(rel))) {
       socket.destroy();
       return true;
@@ -185,13 +189,18 @@ export function createSso({ config, hubCookieName }) {
 export function createInternalFetch(config) {
   if (!config.sso) return undefined;
   const internal = config.sso.internal;
-  const publicBase = new URL(SSO_PREFIX, config.publicUrl).href;
+  const origin = config.publicUrl.origin;
+  const prefix = config.sso.prefix;
   const transport = internal.protocol === "https:" ? https : http;
+  // Which public URLs are Authentik's: everything under /sso/ in prefix mode, OIDC endpoints in root mode.
+  const isAuthentik = (u) =>
+    u.origin === origin && (prefix === "/" ? u.pathname.startsWith("/application/o/") : u.pathname.startsWith(SSO_PREFIX));
 
   return async function internalFetch(input, init = {}) {
     const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
-    if (!url.startsWith(publicBase)) return fetch(input, init);
-    const target = new URL(url.slice(publicBase.length - SSO_PREFIX.length), internal.origin + "/");
+    const parsed = new URL(url);
+    if (!isAuthentik(parsed)) return fetch(input, init);
+    const target = new URL(parsed.pathname + parsed.search, internal.origin);
 
     const headers = Object.fromEntries(new Headers(init.headers || {}).entries());
     headers.host = config.publicUrl.host;

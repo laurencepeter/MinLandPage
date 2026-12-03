@@ -1,6 +1,6 @@
 # Request to the Authentik administrator
 
-**Design:** Authentik stays **internal-only**. No DNS record and no reverse-proxy entry for Authentik. Staff only ever see **https://rdlgapps.gov.tt**; RDLG Apps relays the sign-in screens to Authentik on the internal network (at `https://rdlgapps.gov.tt/sso/`) and blocks the admin console. Taking RDLG Apps down closes every public way in.
+**Design:** Authentik stays **internal-only**. No DNS record and no reverse-proxy entry for Authentik. Staff only ever see **https://rdlgapps.gov.tt**; RDLG Apps relays the sign-in screens to Authentik on the internal network and blocks the admin console. Taking RDLG Apps down closes every public way in.
 
 ```
 Browser ──HTTPS──► NPM (DMZ) ──► RDLG Apps VM :3000 ──(internal)──► Authentik VM :9000
@@ -11,13 +11,10 @@ Browser ──HTTPS──► NPM (DMZ) ──► RDLG Apps VM :3000 ──(inter
 
 ## 1. Authentik server settings (one-time)
 
-Add to Authentik's environment (**server and worker** containers), then restart:
+**No change is required** — RDLG Apps relays Authentik's normal paths (`/if/flow/`, `/application/o/`, `/static/`, …) and blocks the admin console.
 
-```env
-AUTHENTIK_WEB__PATH=/sso/
-```
+*Optional:* to keep Authentik's paths separate under `/sso/`, set `AUTHENTIK_WEB__PATH=/sso/` (server and worker) and restart; RDLG Apps then uses `…/sso/application/o/rdlg-apps/` as the issuer. Any other app already using Authentik would need `/sso/` added to its Authentik addresses.
 
-- Serves Authentik under `/sso/` so RDLG Apps can relay it. Supported in recent Authentik versions — **please confirm your version** (and that the admin UI then opens at `http://<authentik-ip>:9000/sso/`).
 - Authentik must trust the RDLG Apps VM's forwarded headers. The default trusted ranges cover private networks (10.x, 172.16–31.x, 192.168.x). If the RDLG Apps VM is outside those, add it: `AUTHENTIK_LISTEN__TRUSTED_PROXY_CIDRS=<rdlg-apps-vm-ip>/32` (plus the defaults you still need).
 
 **Firewall:** Authentik's port **9000** accepts connections **only from the RDLG Apps VM** (and admins on the internal network). Authentik needs outbound access to the AD domain controllers (LDAPS 636).
@@ -41,8 +38,8 @@ Applications → **Create with Provider** → OAuth2/OpenID Provider:
 | Scopes | `openid`, `email`, `profile` (profile must include **groups**) |
 | Bindings | AD group(s) allowed to sign in (e.g. all staff) |
 
-With `AUTHENTIK_WEB__PATH=/sso/`, the provider's **Issuer** will read
-`https://rdlgapps.gov.tt/sso/application/o/rdlg-apps/` when viewed through RDLG Apps.
+Seen through RDLG Apps, the provider's **Issuer** is `https://rdlgapps.gov.tt/application/o/rdlg-apps/`
+(`…/sso/application/o/rdlg-apps/` if the optional `/sso/` setting is used).
 
 ---
 
@@ -72,5 +69,5 @@ LDAP source: **Sync users** and **Sync groups** both on.
 ## Later: other services
 
 - **Nextcloud** (own DNS name): its "Log in with Authentik" uses
-  `https://rdlgapps.gov.tt/sso/application/o/nextcloud/.well-known/openid-configuration` — Authentik still stays internal. Provider + redirect URIs as in `docs/SERVICES.md`.
+  `https://rdlgapps.gov.tt/application/o/nextcloud/.well-known/openid-configuration` — Authentik still stays internal. Provider + redirect URIs as in `docs/SERVICES.md`.
 - **Printer Logs, TriniHub, ICT Tracker:** will be reached **through** RDLG Apps (`rdlgapps.gov.tt/apps/...`) — no DNS, no Authentik proxy provider needed. Access per AD group is set in RDLG Apps.
