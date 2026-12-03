@@ -4,7 +4,7 @@
 
 ```
 Browser ──HTTPS──► NPM (DMZ) ──► RDLG Apps VM :3000 ──(internal)──► Authentik VM :9000
-                                   /sso/... = login, logout, MFA only (admin console blocked)
+                                   relays login, logout, MFA only (admin console blocked)
 ```
 
 ---
