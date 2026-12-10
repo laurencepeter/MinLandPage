@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:url_launcher/link.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../controller.dart';
@@ -121,7 +122,7 @@ class _DashboardViewState extends State<DashboardView> {
           padding: const EdgeInsets.only(top: 24, bottom: 12),
           child: SectionLabel(cat.name),
         ));
-        sections.add(_CardGrid(children: [for (final l in links) LinkCard(link: l, onOpen: () => _open(l))]));
+        sections.add(_CardGrid(children: [for (final l in links) LinkCard(link: l)]));
       }
     }
 
@@ -232,9 +233,8 @@ class _CardGrid extends StatelessWidget {
 }
 
 class LinkCard extends StatefulWidget {
-  const LinkCard({super.key, required this.link, required this.onOpen});
+  const LinkCard({super.key, required this.link});
   final HubLink link;
-  final VoidCallback onOpen;
   @override
   State<LinkCard> createState() => _LinkCardState();
 }
@@ -312,19 +312,25 @@ class _LinkCardState extends State<LinkCard> {
       );
     }
 
-    return Semantics(
-      link: true,
-      linkUrl: Uri.tryParse(l.url),
-      label: 'Open ${l.name}${l.description.isEmpty ? '' : ', ${l.description}'}. ${statusText(l.status)}',
-      excludeSemantics: true,
-      child: Material(
-        type: MaterialType.transparency,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(14),
-          onTap: widget.onOpen,
-          onFocusChange: (f) => setState(() => _focused = f),
-          onHover: kIsWeb || defaultTargetPlatform == TargetPlatform.windows ? (h) => setState(() => _hover = h) : null,
-          child: card,
+    // One real link that opens the service in a new tab (web) or the browser (Android). Using Link
+    // (not an <a href> plus a tap handler) avoids opening the service twice, and gives
+    // right-click / middle-click "open in new tab" for free.
+    return Link(
+      uri: Uri.tryParse(l.url),
+      target: LinkTarget.blank,
+      builder: (context, followLink) => Semantics(
+        // Link adds the link role and URL; this supplies the spoken label.
+        label: 'Open ${l.name}${l.description.isEmpty ? '' : ', ${l.description}'}. ${statusText(l.status)}',
+        excludeSemantics: true,
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(14),
+            onTap: followLink,
+            onFocusChange: (f) => setState(() => _focused = f),
+            onHover: kIsWeb || defaultTargetPlatform == TargetPlatform.windows ? (h) => setState(() => _hover = h) : null,
+            child: card,
+          ),
         ),
       ),
     );
